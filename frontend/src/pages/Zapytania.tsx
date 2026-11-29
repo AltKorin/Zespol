@@ -18,6 +18,7 @@ export default function Zapytania({ widok, zapytania }: { widok: string; zapytan
       <div className="mb-4 flex flex-wrap items-end gap-3">
         <div className="mr-auto"><h1 className="text-2xl font-bold text-primary">Zapytania</h1>
           <p className="text-sm text-muted-foreground">Ze strony z ofertą. Odpowiedz klientowi, potem zamień zapytanie na wydarzenie.</p></div>
+        <Button asChild variant="outline"><Link href="/zapytania/nowy/">Dodaj zapytanie (telefon, mail)</Link></Button>
         <nav aria-label="Widok" className="flex gap-1">
           {[["otwarte", "Do obsłużenia"], ["zamkniete", "Zamknięte"]].map(([id, n]) => (
             <Link key={id} href={`/zapytania/?widok=${id}`} aria-current={widok === id ? "page" : undefined}
@@ -50,7 +51,8 @@ export default function Zapytania({ widok, zapytania }: { widok: string; zapytan
                 {["nowe", "w_toku"].includes(z.status) && <Button size="sm" variant="ghost" onClick={() => akcja(z.id, "odrzuc")}>Odrzuć</Button>}
                 {z.status === "odrzucone" && <Button size="sm" variant="outline" onClick={() => akcja(z.id, "przywroc")}>Przywróć</Button>}
               </>}
-              <span className="ml-auto"><Usun url={`/zapytania/${z.id}/usun/`} przycisk={<button type="button" className="text-sm text-destructive hover:underline">Usuń</button>} /></span>
+              <Link href={`/zapytania/${z.id}/zmien/`} className="ml-auto text-sm text-primary hover:underline">Zmień</Link>
+              <span><Usun url={`/zapytania/${z.id}/usun/`} przycisk={<button type="button" className="text-sm text-destructive hover:underline">Usuń</button>} /></span>
             </div>
           </li>
         ))}

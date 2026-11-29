@@ -5,7 +5,6 @@ from django.utils import timezone
 from inertia import render
 
 from apps.ops.decorators import staff_required
-from apps.panel.views import _usun
 
 from .models import StatusZapytania, Zapytanie
 from .services import zamien_na_organizatora
@@ -45,8 +44,3 @@ def akcja(request, pk, akcja):
     z.save(update_fields=['status'])
     messages.success(request, f'{z}: {z.get_status_display().lower()}.')
     return redirect('/zapytania/')
-
-
-@staff_required
-def usun(request, pk):
-    return _usun(request, get_object_or_404(Zapytanie, pk=pk), '/zapytania/')

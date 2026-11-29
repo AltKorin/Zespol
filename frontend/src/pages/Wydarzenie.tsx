@@ -8,13 +8,13 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { dzien, godz, wzgledny, zl } from "@/lib/format";
 import type { Wspolne, Wydarzenie as W } from "@/lib/typy";
 
-type Przydzial = { id: number; kto: string; kolor: string | null; status: string; status_nazwa: string; wsparcie: boolean; odpowiedz_do: string; przypomnienia: number };
+type Przydzial = { id: number; kto: string; kolor: string | null; status: string; status_nazwa: string; wsparcie: boolean; odpowiedz_do: string; przypomnienia: number; stawka: string };
 type Opcja = { id: number; nazwa: string };
 type Props = {
   w: W & { miejsce: string; uczestnicy: number | null; cena: number | null; notatka_organizatora: string; notatka_wewnetrzna: string; umiejetnosci: string[]; odwolane: boolean; zakonczone: boolean; organizator_id: number };
   przydzialy: Przydzial[]; do_wyboru: { zespoly: Opcja[]; osoby: Opcja[]; sprzet: Opcja[] };
   sprzet: { id: number; nazwa: string; ilosc: number }[];
-  wiadomosci: { kto: string; tresc: string; kiedy: string; dla_wszystkich: boolean }[];
+  wiadomosci: { id: number; kto: string; tresc: string; kiedy: string; dla_wszystkich: boolean }[];
   raport: { zlozony: string | null; uczestnicy: number | null; dobrze: string; problemy: string; nastroj: number | null } | null;
 };
 
@@ -44,7 +44,7 @@ export default function Wydarzenie({ w, przydzialy, do_wyboru, sprzet, wiadomosc
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-1">
+        <Card className="min-w-0 lg:col-span-1">
           <CardHeader><CardTitle>Szczegóły</CardTitle></CardHeader>
           <CardContent>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
@@ -60,7 +60,7 @@ export default function Wydarzenie({ w, przydzialy, do_wyboru, sprzet, wiadomosc
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2">
+        <Card className="min-w-0 lg:col-span-2">
           <CardHeader><CardTitle>Obsada</CardTitle></CardHeader>
           <CardContent className="space-y-4">
             <ul className="divide-y rounded-md border">
@@ -71,6 +71,11 @@ export default function Wydarzenie({ w, przydzialy, do_wyboru, sprzet, wiadomosc
                   <span className="font-medium">{p.kto}{p.wsparcie && " · wsparcie"}</span>
                   <Etykieta ton={p.status === "accepted" ? "ok" : p.status === "proposed" ? "uwaga" : "szary"}>{p.status_nazwa}</Etykieta>
                   {p.status === "proposed" && <span className="text-muted-foreground">odpowiedź {wzgledny(p.odpowiedz_do)}{p.przypomnienia ? ` · przypomnienia: ${p.przypomnienia}` : ""}</span>}
+                  <form className="flex items-center gap-1" onSubmit={(ev) => { ev.preventDefault(); post(`/przydzialy/${p.id}/stawka/`, { stawka: String(new FormData(ev.currentTarget).get("stawka") ?? "") }); }}>
+                    <label className="text-xs text-muted-foreground" htmlFor={`stawka-${p.id}`}>stawka zł</label>
+                    <input id={`stawka-${p.id}`} name="stawka" defaultValue={p.stawka} inputMode="decimal" placeholder="domyślna" className="h-8 w-20 rounded-md border border-input bg-card px-2 text-sm" />
+                    <Button size="sm" variant="ghost" type="submit">Zapisz</Button>
+                  </form>
                   <span className="ml-auto flex gap-2">
                     {p.status === "proposed" && <>
                       <Button size="sm" onClick={() => post(`/przydzialy/${p.id}/przyjmij/`)}>Potwierdź za nich</Button>
@@ -101,7 +106,7 @@ export default function Wydarzenie({ w, przydzialy, do_wyboru, sprzet, wiadomosc
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="min-w-0">
           <CardHeader><CardTitle>Sprzęt</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <ul className="space-y-1 text-sm">
@@ -120,18 +125,22 @@ export default function Wydarzenie({ w, przydzialy, do_wyboru, sprzet, wiadomosc
                 <input aria-label="Ilość" type="number" inputMode="numeric" min={1} value={ile} onChange={(e) => setIle(e.target.value)} className="h-9 w-16 rounded-md border border-input bg-card px-2 text-sm" />
                 <Button type="submit" variant="outline" disabled={!rzecz}>Dodaj</Button>
               </form>
+            ) : null}
+            {do_wyboru.sprzet.length > 0 ? (
+              <p className="text-xs text-muted-foreground">Ten sam sprzęt dodany ponownie zmienia ilość.</p>
             ) : <p className="text-sm text-muted-foreground">Najpierw <Link href="/sprzet/nowy/" className="text-primary hover:underline">dodaj sprzęt</Link>.</p>}
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2">
+        <Card className="min-w-0 lg:col-span-2">
           <CardHeader><CardTitle>Wiadomości</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <ul className="space-y-2">
               {wiadomosci.length === 0 && <li className="text-sm text-muted-foreground">Brak wiadomości.</li>}
               {wiadomosci.map((m, i) => (
                 <li key={i} className="rounded-md bg-secondary p-3 text-sm">
-                  <div className="mb-1 text-xs text-muted-foreground"><b>{m.kto}</b> · {wzgledny(m.kiedy)} · {m.dla_wszystkich ? "widzi obsada i organizator" : "tylko zespół"}</div>
+                  <div className="mb-1 flex text-xs text-muted-foreground"><span><b>{m.kto}</b> · {wzgledny(m.kiedy)} · {m.dla_wszystkich ? "widzi obsada i organizator" : "tylko zespół"}</span>
+                    <button type="button" className="ml-auto text-destructive hover:underline" onClick={() => post(`/wydarzenia/${w.id}/wiadomosc/`, { usun: m.id })}>Usuń</button></div>
                   {m.tresc}
                 </li>
               ))}
@@ -148,7 +157,7 @@ export default function Wydarzenie({ w, przydzialy, do_wyboru, sprzet, wiadomosc
         </Card>
 
         {raport && (
-          <Card className="lg:col-span-3">
+          <Card className="min-w-0 lg:col-span-3">
             <CardHeader><CardTitle>Raport po wydarzeniu</CardTitle></CardHeader>
             <CardContent className="text-sm">
               {raport.zlozony ? (

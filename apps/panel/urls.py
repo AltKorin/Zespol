@@ -21,6 +21,12 @@ urlpatterns = [
     path('rozliczenia/wyplaty/', views.wyplaty, name='wyplaty'),
     path('rozliczenia/wyplaty/<int:pk>/<str:akcja>/', views.wyplata_akcja, name='wyplata_akcja'),
 ]
+for rzecz in ('faktury', 'wyplaty', 'zapytania'):  # listy własne; tu dodaj / zmień / usuń
+    urlpatterns += [
+        path(f'{rzecz}/nowy/', views.dodaj, {'rzecz': rzecz}, name=f'{rzecz}_dodaj'),
+        path(f'{rzecz}/<int:pk>/zmien/', views.zmien, {'rzecz': rzecz}, name=f'{rzecz}_zmien'),
+        path(f'{rzecz}/<int:pk>/usun/', views.usun, {'rzecz': rzecz}, name=f'{rzecz}_usun'),
+    ]
 for rzecz in RZECZY.split('|'):
     urlpatterns += [
         path(f'{rzecz}/', views.lista, {'rzecz': rzecz}, name=f'{rzecz}_lista'),

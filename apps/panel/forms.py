@@ -4,7 +4,8 @@ from django.db import transaction
 from django.utils.text import slugify
 
 from apps.accounts.models import AnimatorProfile, Role, User
-from apps.events.models import Equipment
+from apps.billing.models import Invoice, InvoiceStatus, Payout
+from apps.events.models import Equipment, Event
 from apps.organizers.models import Organizer
 from apps.teams.models import Skill, Team, TeamMembership
 
@@ -59,7 +60,9 @@ class TeamForm(forms.ModelForm):
 
 
 class OsobaForm(forms.ModelForm):
-    """Osoba z zespołu (animator / kelner…): konto + profil + zespoły w jednym formularzu."""
+    """Osoba (animator / kelner… albo koordynator): konto + profil + zespoły w jednym formularzu.
+    Tylko właściciel nadaje rolę właściciela i zmienia konta właścicieli."""
+    potrzebuje_uzytkownika = True
     password = forms.CharField(label='hasło', required=False, widget=forms.PasswordInput,
                                help_text='Przy zmianie zostaw puste, żeby nie zmieniać hasła.')
     city = forms.CharField(label='miasto', required=False, max_length=60)
@@ -70,15 +73,21 @@ class OsobaForm(forms.ModelForm):
 
     class Meta:
         model = User
-        fields = ['first_name', 'last_name', 'display_name', 'username', 'email', 'phone', 'is_active']
+        fields = ['first_name', 'last_name', 'display_name', 'username', 'email', 'phone', 'role', 'is_active']
         widgets = {'phone': forms.TextInput(attrs={'type': 'tel'})}
-        labels = {'username': 'login', 'is_active': 'konto aktywne'}
+        labels = {'username': 'login', 'is_active': 'konto aktywne', 'role': 'rola'}
         help_texts = {'username': 'Do logowania w telefonie, bez spacji.',
                       'is_active': 'Wyłączone konto nie zaloguje się; historia zleceń zostaje.'}
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, uzytkownik=None, **kwargs):
         super().__init__(*args, **kwargs)
         u = self.instance
+        role = [(Role.ANIMATOR, 'Wykonawca (telefon)'), (Role.COORDINATOR, 'Koordynator (panel)')]
+        if uzytkownik is not None and uzytkownik.role == Role.OWNER:
+            role.append((Role.OWNER, 'Właściciel'))
+        self.fields['role'].choices = role
+        self.fields['role'].required = False  # puste = wykonawca (albo bez zmian przy edycji)
+        self.initial.setdefault('role', Role.ANIMATOR)
         if u.pk:
             p = getattr(u, 'animator', None)
             if p:
@@ -99,7 +108,8 @@ class OsobaForm(forms.ModelForm):
     def save(self, commit=True):
         from django.utils import timezone
         u = super().save(commit=False)
-        u.role = u.role if u.pk else Role.ANIMATOR
+        if not u.role:
+            u.role = self.initial.get('role') if self.instance.pk else Role.ANIMATOR
         if self.cleaned_data.get('password'):
             u.set_password(self.cleaned_data['password'])
         u.save()
@@ -131,3 +141,66 @@ class EquipmentForm(forms.ModelForm):
     class Meta:
         model = Equipment
         fields = ['name', 'total_qty']
+
+
+class FakturaForm(forms.ModelForm):
+    class Meta:
+        model = Invoice
+        fields = ['organizer', 'events', 'number', 'amount_net', 'vat_rate', 'issue_date', 'due_date']
+        labels = {'organizer': 'organizator', 'events': 'wydarzenia'}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['events'].queryset = Event.objects.order_by('-start')
+        self.fields['events'].required = False
+        self.fields['number'].required = False
+
+    def clean_amount_net(self):
+        k = self.cleaned_data['amount_net']
+        if k is None or k < 0:
+            raise forms.ValidationError('Kwota nie może być ujemna.')
+        return k
+
+    def clean(self):
+        d = super().clean()
+        if d.get('issue_date') and d.get('due_date') and d['due_date'] < d['issue_date']:
+            self.add_error('due_date', 'Termin płatności nie może być przed datą wystawienia.')
+        return d
+
+    def save(self, commit=True):
+        f = super().save(commit=False)
+        if not f.pk:
+            f.status = InvoiceStatus.TO_ISSUE
+        f.number = f.number or None  # puste = bez numeru (unikalność dotyczy tylko nadanych numerów)
+        if commit:
+            f.save()
+            self.save_m2m()
+        return f
+
+
+class WyplataForm(forms.ModelForm):
+    class Meta:
+        model = Payout
+        fields = ['period_month', 'team', 'animator', 'amount']
+        labels = {'period_month': 'miesiąc (dowolny dzień)', 'team': 'zespół', 'animator': 'osoba'}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['animator'].queryset = User.objects.filter(role=Role.ANIMATOR).order_by('display_name')
+
+    def clean(self):
+        d = super().clean()
+        if bool(d.get('team')) == bool(d.get('animator')):
+            raise forms.ValidationError('Wybierz zespół albo osobę (jedno z dwóch).')
+        if d.get('amount') is not None and d['amount'] < 0:
+            self.add_error('amount', 'Kwota nie może być ujemna.')
+        if d.get('period_month'):
+            d['period_month'] = d['period_month'].replace(day=1)
+        return d
+
+    def save(self, commit=True):
+        p = super().save(commit=False)
+        p.period_month = self.cleaned_data['period_month']
+        if commit:
+            p.save()
+        return p

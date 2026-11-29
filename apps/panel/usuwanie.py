@@ -9,6 +9,7 @@ Prawa:
 from django.db import transaction
 
 from apps.accounts.models import User
+from apps.billing.models import Invoice, InvoiceStatus, Payout, PayoutStatus
 from apps.events.models import Equipment, Event, EventStatus
 from apps.organizers.models import Organizer, OrganizerStatus
 from apps.teams.models import Skill, Team
@@ -71,13 +72,28 @@ def _zapytanie(z):
     return True, 'Zapytanie zniknie z listy. Jeśli klient jeszcze czeka na odpowiedź, lepiej je odrzucić.', None
 
 
-REGULY = {Zapytanie: _zapytanie, Event: _wydarzenie, Organizer: _organizator, Team: _zespol, User: _osoba, Skill: _umiejetnosc, Equipment: _sprzet}
+def _faktura(i):
+    if i.status == InvoiceStatus.PAID:
+        return False, 'Faktura jest opłacona — zostaje w historii rozliczeń.', None
+    if i.status == InvoiceStatus.CANCELLED:
+        return False, 'Faktura jest już anulowana — zostaje w historii rozliczeń.', None
+    return False, 'Faktury nie kasujemy (historia rozliczeń). Możesz ją anulować.', 'anuluj_fakture'
+
+
+def _wyplata(p):
+    if p.status != PayoutStatus.TO_APPROVE:
+        return False, 'Wypłata jest zatwierdzona albo wypłacona — zostaje w historii rozliczeń.', None
+    return True, f'Wypłata ({p.team or p.animator}, {p.period_month:%m.%Y}) zniknie razem z listą ujętych w niej zleceń.', None
+
+
+REGULY = {Zapytanie: _zapytanie, Invoice: _faktura, Payout: _wyplata, Event: _wydarzenie, Organizer: _organizator, Team: _zespol, User: _osoba, Skill: _umiejetnosc, Equipment: _sprzet}
 
 ZAMIAST = {  # akcja zastępcza: (etykieta przycisku, funkcja)
     'odwolaj': ('Odwołaj wydarzenie', lambda e: Event.objects.filter(pk=e.pk).update(status=EventStatus.CANCELLED)),
     'uspij': ('Oznacz jako uśpiony', lambda o: Organizer.objects.filter(pk=o.pk).update(status=OrganizerStatus.DORMANT)),
     'ukryj': ('Ukryj zespół', lambda t: Team.objects.filter(pk=t.pk).update(is_active=False)),
     'wylacz': ('Wyłącz konto', lambda u: User.objects.filter(pk=u.pk).update(is_active=False)),
+    'anuluj_fakture': ('Anuluj fakturę', lambda i: Invoice.objects.filter(pk=i.pk).update(status=InvoiceStatus.CANCELLED)),
 }
 
 

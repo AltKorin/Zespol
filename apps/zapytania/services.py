@@ -107,3 +107,36 @@ def podpowiedz_wydarzenia(z):
     return {'title': ' + '.join(z.atrakcje[:2]) + (f' — {z.obiekt}' if z.obiekt else '') if z.atrakcje else (z.obiekt or z.imie),
             'organizer': z.organizator_id, 'start': start, 'end': koniec, 'city': z.miejscowosc, 'venue_name': z.obiekt,
             'kids_count': z.uczestnicy, 'internal_note': opis}
+
+
+class ZapytanieRecznieForm(forms.ModelForm):
+    """Zapytanie przyjęte telefonicznie / mailem — ten sam ekran co zapytania ze strony."""
+    atrakcje = forms.MultipleChoiceField(label='atrakcje', required=False)
+
+    class Meta:
+        model = Zapytanie
+        fields = ['imie', 'email', 'telefon', 'obiekt', 'miejscowosc', 'termin', 'uczestnicy', 'atrakcje', 'wiadomosc']
+        widgets = {'telefon': forms.TextInput(attrs={'type': 'tel'})}
+
+    def __init__(self, *args, **kwargs):
+        from config.branza import biezaca
+        super().__init__(*args, **kwargs)
+        nazwy = [r['nazwa'] for r in biezaca()['rodzaje']]
+        nazwy += [a for a in (self.instance.atrakcje or []) if a not in nazwy]  # atrakcje ze strony spoza słownika zostają
+        self.fields['atrakcje'].choices = [(n, n) for n in nazwy]
+        self.fields['uczestnicy'].min_value = 1
+
+    def clean_uczestnicy(self):
+        n = self.cleaned_data.get('uczestnicy')
+        if n is not None and not 1 <= n <= 5000:
+            raise forms.ValidationError('Podaj liczbę od 1 do 5000.')
+        return n
+
+    def save(self, commit=True):
+        import uuid
+        z = super().save(commit=False)
+        if not z.pk:
+            z.klucz, z.zrodlo = f'reczne-{uuid.uuid4().hex}', 'telefon / mail'
+        if commit:
+            z.save()
+        return z

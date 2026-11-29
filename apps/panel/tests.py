@@ -75,8 +75,9 @@ class PanelTestCase(TestCase):
         self.client.post('/osoby/nowy/', {'first_name': 'A', 'username': 'bezhasla'}, content_type='application/json')
         self.assertFalse(User.objects.filter(username='bezhasla').exists())
 
-    def test_osoby_nie_pokazuja_kont_szefa(self):
-        self.assertEqual(self.client.get(f'/osoby/{self.szef.pk}/zmien/').status_code, 404)
+    def test_osoby_nie_pokazuja_superusera(self):
+        admin = User.objects.create_superuser('serwis', password='x')
+        self.assertEqual(self.client.get(f'/osoby/{admin.pk}/zmien/').status_code, 404)
 
     def test_wydarzenie_dodaj_z_rodzajem_ze_slownika(self):
         start = (timezone.localtime() + timedelta(days=5)).strftime('%Y-%m-%dT10:00')

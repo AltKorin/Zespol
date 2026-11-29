@@ -1,6 +1,7 @@
 import { Link, router } from "@inertiajs/react";
 import Layout from "@/components/Layout";
 import { Etykieta } from "@/components/Etykieta";
+import { Usun } from "@/components/Usun";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { dataKrotka, zl } from "@/lib/format";
@@ -36,10 +37,13 @@ export default function Faktury({ status, statusy, kpi, faktury }: {
           <Card key={e} className="py-4"><CardContent className="px-4"><div className="text-sm text-muted-foreground">{e}</div><div className="text-2xl font-bold text-primary">{w}</div>{o && <div className="text-sm text-muted-foreground">{o}</div>}</CardContent></Card>
         ))}
       </div>
+      <div className="mb-3 flex flex-wrap items-center gap-3">
       <select aria-label="Status faktury" value={status} onChange={(e) => router.get("/rozliczenia/faktury/", e.target.value ? { status: e.target.value } : {}, { preserveState: true })}
-        className="mb-3 h-9 rounded-md border border-input bg-card px-2 text-sm">
+        className="h-9 rounded-md border border-input bg-card px-2 text-sm">
         <option value="">Wszystkie statusy</option>{statusy.map((s) => <option key={s.wartosc} value={s.wartosc}>{s.nazwa}</option>)}
       </select>
+      <Button asChild className="ml-auto"><Link href="/faktury/nowy/">Dodaj fakturę</Link></Button>
+      </div>
       <Card className="gap-0 overflow-x-auto py-0">
         <table className="w-full text-sm">
           <thead className="bg-secondary text-left"><tr>{["Numer", "Organizator", "Wydarzenia", "Kwota netto", "Termin", "Status", ""].map((k) => <th key={k} scope="col" className="px-4 py-2 font-semibold">{k}</th>)}</tr></thead>
@@ -53,7 +57,11 @@ export default function Faktury({ status, statusy, kpi, faktury }: {
                 <td className="px-4 py-2.5 tabular-nums">{zl(f.kwota)}</td>
                 <td className={cn("px-4 py-2.5", f.po_terminie > 0 && "font-semibold text-destructive")}>{f.termin ? dataKrotka(f.termin) : "—"}{f.po_terminie > 0 && ` (${f.po_terminie} dni po)`}</td>
                 <td className="px-4 py-2.5"><Etykieta ton={TON[f.status] ?? "szary"}>{f.status_nazwa}</Etykieta></td>
-                <td className="px-4 py-2.5 whitespace-nowrap">
+                <td className="space-x-2 px-4 py-2.5 whitespace-nowrap">
+                  {!["paid", "cancelled"].includes(f.status) && <>
+                    <Link href={`/faktury/${f.id}/zmien/`} className="text-sm text-primary hover:underline">Zmień</Link>
+                    <Usun url={`/faktury/${f.id}/usun/`} przycisk={<button type="button" className="text-sm text-destructive hover:underline">Anuluj…</button>} />
+                  </>}
                   {f.status === "to_issue" && <Button size="sm" onClick={() => akcja(f.id, "wystaw")}>Wystaw</Button>}
                   {f.status === "issued" && <span className="flex gap-2">
                     <Button size="sm" onClick={() => akcja(f.id, "oplacona")}>Opłacona</Button>

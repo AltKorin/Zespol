@@ -23,11 +23,13 @@ from apps.ops import queries
 from apps.ops.decorators import staff_required
 from apps.organizers.models import Organizer
 from apps.teams.models import Skill, Team
+from apps.zapytania.models import Zapytanie
+from apps.zapytania.services import ZapytanieRecznieForm
 from config.branza import biezaca
 
 from . import usuwanie
 from .formularze import dane, pola
-from .forms import EquipmentForm, OrganizerForm, OsobaForm, SkillForm, TeamForm
+from .forms import EquipmentForm, FakturaForm, OrganizerForm, OsobaForm, SkillForm, TeamForm, WyplataForm
 
 TON = {  # status wydarzenia → kolor etykiety w React
     EventStatus.DRAFT: 'szary', EventStatus.UNSTAFFED: 'alarm', EventStatus.PROPOSED: 'uwaga',
@@ -93,7 +95,7 @@ def _zespoly(q):
 
 
 def _osoby(q):
-    qs = User.objects.filter(role=Role.ANIMATOR).select_related('animator').prefetch_related(
+    qs = User.objects.filter(is_superuser=False, role__in=[Role.ANIMATOR, Role.COORDINATOR, Role.OWNER]).select_related('animator').prefetch_related(
         'memberships__team', 'animator__skills').order_by('-is_active', 'display_name', 'last_name')
     if q:
         qs = qs.filter(Q(display_name__icontains=q) | Q(first_name__icontains=q) | Q(last_name__icontains=q)
@@ -102,10 +104,10 @@ def _osoby(q):
     for u in qs:
         p = getattr(u, 'animator', None)
         zespoly = ', '.join(m.team.name for m in u.memberships.all() if not m.left_at) or '—'
-        wiersze.append((u, [str(u), u.username, u.phone or '—', zespoly,
+        wiersze.append((u, [str(u), u.get_role_display(), u.username, u.phone or '—', zespoly,
                             ', '.join(s.name for s in p.skills.all()) if p else '—',
                             f'{p.default_fee:.0f} zł' if p and p.default_fee else '—'], not u.is_active))
-    return ['Imię i nazwisko', 'Login', 'Telefon', 'Zespoły', 'Umiejętności', 'Stawka'], wiersze
+    return ['Imię i nazwisko', 'Rola', 'Login', 'Telefon', 'Zespoły', 'Umiejętności', 'Stawka'], wiersze
 
 
 def _umiejetnosci(q):
@@ -131,12 +133,16 @@ def _rzeczy():
         'zespoly': dict(model=Team, form=TeamForm, lista=_zespoly, tytul='Zespoły', jeden='zespół',
                         opis=f'Zespoły {w["dopelniacz_mn"]}, także firmy partnerskie.'),
         'osoby': dict(model=User, form=OsobaForm, lista=_osoby, tytul=w['wielu'].capitalize(), jeden=w['dopelniacz'],
-                      opis='Konta do logowania w telefonie, stawki, umiejętności i zespoły.',
-                      queryset=User.objects.filter(role=Role.ANIMATOR)),
+                      opis=f'Konta {w["dopelniacz_mn"]} (telefon) i koordynatorów (panel): stawki, umiejętności, zespoły.',
+                      queryset=User.objects.filter(is_superuser=False)),
         'umiejetnosci': dict(model=Skill, form=SkillForm, lista=_umiejetnosci, tytul='Umiejętności',
                              jeden='umiejętność', opis='Do dopasowania obsady do wydarzenia.'),
         'sprzet': dict(model=Equipment, form=EquipmentForm, lista=_sprzet, tytul='Sprzęt', jeden='sprzęt',
                        opis='Rzeczy, które zabieracie na wydarzenia.'),
+        # listy własne (Faktury, Wyplaty, Zapytania) — tu tylko dodaj / zmień / usuń
+        'faktury': dict(model=Invoice, form=FakturaForm, tytul='Faktury', jeden='fakturę', wroc='/rozliczenia/faktury/'),
+        'wyplaty': dict(model=Payout, form=WyplataForm, tytul='Wypłaty', jeden='wypłatę', wroc='/rozliczenia/wyplaty/'),
+        'zapytania': dict(model=Zapytanie, form=ZapytanieRecznieForm, tytul='Zapytania', jeden='zapytanie', wroc='/zapytania/'),
     }
 
 
@@ -169,27 +175,42 @@ def _formularz(request, tytul, form, wroc, usun_url=None):
                                          'bledy_ogolne': [str(e) for e in form.non_field_errors()]})
 
 
+def _wroc_rzeczy(rzecz, r):
+    return r.get('wroc', f'/{rzecz}/')
+
+
+def _form(r, request, **kw):
+    if getattr(r['form'], 'potrzebuje_uzytkownika', False):
+        kw['uzytkownik'] = request.user
+    return r['form'](dane(request) if request.method == 'POST' else None, **kw)
+
+
 @staff_required
 def dodaj(request, rzecz):
     r = _rzecz(rzecz)
-    form = r['form'](dane(request) if request.method == 'POST' else None)
+    form = _form(r, request)
     if request.method == 'POST' and form.is_valid():
         obj = form.save()
         messages.success(request, f'Dodano: {obj}.')
-        return redirect(f'/{rzecz}/')
-    return _formularz(request, f'Dodaj {r["jeden"]}', form, f'/{rzecz}/')
+        return redirect(_wroc_rzeczy(rzecz, r))
+    return _formularz(request, f'Dodaj {r["jeden"]}', form, _wroc_rzeczy(rzecz, r))
 
 
 @staff_required
 def zmien(request, rzecz, pk):
     r = _rzecz(rzecz)
     obj = _obiekt(r, pk)
-    form = r['form'](dane(request) if request.method == 'POST' else None, instance=obj)
+    if rzecz == 'osoby' and obj.role == Role.OWNER and request.user.role != Role.OWNER:
+        raise Http404  # koordynator nie zmienia kont właściciela
+    if rzecz == 'wyplaty' and obj.status != PayoutStatus.TO_APPROVE:
+        messages.error(request, 'Zatwierdzonej wypłaty nie zmieniamy — zostaje w historii rozliczeń.')
+        return redirect(_wroc_rzeczy(rzecz, r))
+    form = _form(r, request, instance=obj)
     if request.method == 'POST' and form.is_valid():
         form.save()
         messages.success(request, f'Zapisano: {obj}.')
-        return redirect(f'/{rzecz}/')
-    return _formularz(request, f'Zmień: {obj}', form, f'/{rzecz}/', f'/{rzecz}/{pk}/usun/')
+        return redirect(_wroc_rzeczy(rzecz, r))
+    return _formularz(request, f'Zmień: {obj}', form, _wroc_rzeczy(rzecz, r), f'/{rzecz}/{pk}/usun/')
 
 
 def _usun(request, obj, wroc):
@@ -214,7 +235,10 @@ def _usun(request, obj, wroc):
 @staff_required
 def usun(request, rzecz, pk):
     r = _rzecz(rzecz)
-    return _usun(request, _obiekt(r, pk), f'/{rzecz}/')
+    obj = _obiekt(r, pk)
+    if rzecz == 'osoby' and (obj == request.user or (obj.role == Role.OWNER and request.user.role != Role.OWNER)):
+        raise Http404  # nie usuwasz siebie ani (jako koordynator) właściciela
+    return _usun(request, obj, _wroc_rzeczy(rzecz, r))
 
 
 # ── Wydarzenia ───────────────────────────────────────────────────────────────────────────────────────────
@@ -292,6 +316,7 @@ def wydarzenie(request, pk):
             'id': a.pk, 'kto': str(a.team or a.animator), 'kolor': a.team.color if a.team else None,
             'status': a.status, 'status_nazwa': a.get_status_display(), 'wsparcie': a.is_support,
             'odpowiedz_do': timezone.localtime(a.respond_by).isoformat(), 'przypomnienia': a.reminders_sent,
+            'stawka': str(a.fee) if a.fee is not None else '',
         } for a in e.assignments.all() if a.status != AssignmentStatus.CANCELLED],
         'do_wyboru': {
             'zespoly': [{'id': t.pk, 'nazwa': t.name} for t in Team.objects.filter(is_active=True)],
@@ -299,7 +324,7 @@ def wydarzenie(request, pk):
             'sprzet': [{'id': q.pk, 'nazwa': q.name} for q in Equipment.objects.all()],
         },
         'sprzet': [{'id': b.pk, 'nazwa': b.equipment.name, 'ilosc': b.qty} for b in e.equipment.all()],
-        'wiadomosci': [{'kto': str(m.author or '—'), 'tresc': m.body, 'kiedy': m.created_at.isoformat(),
+        'wiadomosci': [{'id': m.pk, 'kto': str(m.author or '—'), 'tresc': m.body, 'kiedy': m.created_at.isoformat(),
                         'dla_wszystkich': m.audience == MessageAudience.ALL} for m in e.messages.select_related('author')],
         'raport': {'zlozony': raport.submitted_at.isoformat() if raport.submitted_at else None,
                    'uczestnicy': raport.kids_actual, 'dobrze': raport.went_well, 'problemy': raport.issues,
@@ -339,6 +364,18 @@ def przydzial_akcja(request, pk, akcja):
             a.save(update_fields=['reminders_sent'])
             ActivityLog.objects.create(actor=request.user, verb='reminded', event=a.event, target_repr=str(a))
             messages.success(request, 'Zapisano przypomnienie.')
+        elif akcja == 'stawka':
+            from decimal import Decimal, InvalidOperation
+            try:
+                kwota = Decimal(str(dane(request).get('stawka', '')).replace(',', '.'))
+            except InvalidOperation:
+                kwota = None
+            if kwota is None or kwota < 0 or kwota > 100000:
+                messages.error(request, 'Podaj stawkę w złotych (liczba, 0 lub więcej).')
+            else:
+                a.fee = kwota.quantize(Decimal('0.01'))
+                a.save(update_fields=['fee'])
+                messages.success(request, f'Stawka dla {a.team or a.animator}: {a.fee} zł.')
         elif akcja == 'zdejmij':
             event_services.cancel_assignment(a.event, a.pk)
             messages.success(request, f'Zdjęto z obsady: {a.team or a.animator}.')
@@ -362,7 +399,10 @@ def wydarzenie_sprzet(request, pk):
             ile = max(1, min(int(d.get('qty') or 1), q.total_qty))
         except (TypeError, ValueError):
             ile = 1
-        EquipmentBooking.objects.create(event=e, equipment=q, qty=ile)
+        b, nowe = EquipmentBooking.objects.get_or_create(event=e, equipment=q, defaults={'qty': ile})
+        if not nowe:  # ten sam sprzęt drugi raz = zmiana ilości
+            b.qty = ile
+            b.save(update_fields=['qty'])
     return redirect(f'/wydarzenia/{pk}/')
 
 
@@ -371,6 +411,9 @@ def wydarzenie_wiadomosc(request, pk):
     _post_only(request)
     e = get_object_or_404(Event, pk=pk)
     d = dane(request)
+    if d.get('usun'):
+        Message.objects.filter(event=e, pk=d['usun']).delete()
+        return redirect(f'/wydarzenia/{pk}/')
     tresc = (d.get('tresc') or '').strip()
     if tresc:
         Message.objects.create(event=e, author=request.user, body=tresc[:2000],
