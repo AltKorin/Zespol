@@ -1,0 +1,21 @@
+<tr id="invoice-row-{{ invoice.pk }}" class="{% if invoice.overdue_days %}alarm{% endif %}">
+  <td class="tabular-nums">{{ invoice.number|default:"—" }}</td>
+  <td>{{ invoice.organizer }}</td>
+  <td class="tabular-nums">{{ invoice.amount_gross }} zł</td>
+  <td>{{ invoice.due_date|default:"—" }}</td>
+  <td>
+    {% if invoice.overdue_days %}<span class="pill alarm">Po terminie {{ invoice.overdue_days }} dni</span>
+    {% else %}<span class="pill {% if invoice.status == 'paid' %}ok{% elif invoice.status == 'issued' %}info{% else %}warn{% endif %}">{{ invoice.get_status_display }}</span>{% endif %}
+  </td>
+  <td>
+    {% if invoice.overdue_days %}
+      <button class="btn danger sm" hx-post="{% url 'billing:remind_invoice' invoice.pk %}" hx-target="#invoice-row-{{ invoice.pk }}" hx-swap="outerHTML">Monituj</button>
+    {% elif invoice.status == 'to_issue' %}
+      <button class="btn primary sm" hx-post="{% url 'billing:issue_invoice' invoice.pk %}" hx-target="#invoice-row-{{ invoice.pk }}" hx-swap="outerHTML">Wystaw</button>
+    {% elif invoice.status == 'waiting_report' %}
+      <span class="pill neutral" style="font-size:10.5px">Czeka na raport</span>
+    {% else %}
+      <span style="font-size:11.5px;color:var(--ink-faint)">Podgląd</span>
+    {% endif %}
+  </td>
+</tr>

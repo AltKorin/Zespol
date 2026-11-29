@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Pulpit — {{ brand }}{% endblock %}
+{% block topbar_title %}Pulpit{% endblock %}
+{% block content %}
+<div class="kpi-row">
+  <div class="kpi-tile">
+    <div class="kpi-label">Wydarzenia dziś</div>
+    <div class="kpi-value">{{ kpi.events_today }}</div>
+    <div class="kpi-caption">{{ kpi.events_in_progress }} w toku · {{ kpi.events_evening }} wieczorne</div>
+  </div>
+  <div class="kpi-tile {% if kpi.unstaffed_count %}alarm{% endif %}">
+    <div class="kpi-label">Bez obsady</div>
+    <div class="kpi-value {% if kpi.unstaffed_count %}alarm{% endif %}">{{ kpi.unstaffed_count }}</div>
+    <div class="kpi-caption">{% if kpi.next_gap %}najbliższe {{ kpi.next_gap|timeuntil }}{% else %}—{% endif %}</div>
+  </div>
+  <div class="kpi-tile {% if kpi.unconfirmed_teams %}warn{% endif %}">
+    <div class="kpi-label">Bez potwierdzenia zespołu</div>
+    <div class="kpi-value {% if kpi.unconfirmed_teams %}warn{% endif %}">{{ kpi.unconfirmed_teams|length }}</div>
+    <div class="kpi-caption">{{ kpi.unconfirmed_teams|join:", "|default:"—" }}</div>
+  </div>
+  <div class="kpi-tile">
+    <div class="kpi-label">Do rozliczenia</div>
+    <div class="kpi-value">{{ kpi.to_invoice_amount|floatformat:0 }} zł</div>
+    <div class="kpi-caption">{{ kpi.to_invoice_count }} wydarzeń · {{ kpi.overdue_invoices_count }} faktur po terminie</div>
+  </div>
+</div>
+
+<div class="grid-2col">
+  <div class="card">
+    <div class="card-head">Dzisiejszy przebieg</div>
+    <div>
+      {% for event in today_events %}{% include "partials/_event_row.html" %}{% empty %}
+        <div style="padding:16px;font-size:11.5px;color:var(--ink-faint)">Nic tutaj</div>
+      {% endfor %}
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:16px">
+    <div class="card">
+      <div class="card-head">Wymaga Twojego ruchu <span class="sub">{{ attention|length }} spraw · sortowane po pilności</span></div>
+      <div hx-get="{% url 'ops:attention_list' %}" hx-trigger="every 30s" hx-swap="innerHTML">
+        {% include "partials/_attention_list.html" %}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head">Aktywność</div>
+      <div>
+        {% for item in activity %}
+        <div class="activity-item">
+          <span class="avatar">{{ item.actor.initials|default:"—" }}</span>
+          <span class="text"><b>{{ item.actor.display_name|default:item.actor }}</b> {{ item.verb }} {{ item.target_repr }}</span>
+          <span class="time">{{ item.created_at|timesince }}</span>
+        </div>
+        {% empty %}
+        <div style="padding:16px;font-size:11.5px;color:var(--ink-faint)">Nic tutaj</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

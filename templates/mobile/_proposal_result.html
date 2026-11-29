@@ -1,0 +1,7 @@
+<div class="shift-card" style="border-top-color:{% if accepted %}var(--ok){% else %}var(--ink-disabled){% endif %};text-align:center">
+  {% if accepted %}
+    <div style="color:var(--ok);font-weight:700">Przyjęte — do zobaczenia na wydarzeniu!</div>
+  {% else %}
+    <div style="color:var(--ink-muted-2);font-weight:600">Odrzucone — zespół zostanie poinformowany.</div>
+  {% endif %}
+</div>

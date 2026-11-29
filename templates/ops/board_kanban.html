@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Tablica przydziałów — {{ brand }}{% endblock %}
+{% block topbar_title %}Tablica przydziałów (kolejka){% endblock %}
+{% block content %}
+<div style="display:flex;gap:16px;align-items:start">
+<div class="board-cols" style="flex:1">
+  <div class="board-col unstaffed" ondragover="event.preventDefault()">
+    <div class="board-col-head" style="color:#8F3624">Nieobsadzone <span class="pill alarm">{{ columns.unstaffed|length }}</span></div>
+    {% for e in columns.unstaffed %}{% include "partials/_board_card.html" with event=e %}{% endfor %}
+  </div>
+  <div class="board-col proposed" ondragover="event.preventDefault()">
+    <div class="board-col-head" style="color:#8C5A11">Zaproponowane <span class="pill warn">{{ columns.proposed|length }}</span></div>
+    {% for e in columns.proposed %}{% include "partials/_board_card.html" with event=e %}{% endfor %}
+  </div>
+  <div class="board-col confirmed" ondragover="event.preventDefault()">
+    <div class="board-col-head" style="color:#1E5540">Potwierdzone <span class="pill ok">{{ columns.confirmed|length }}</span></div>
+    {% for e in columns.confirmed %}{% include "partials/_board_card.html" with event=e %}{% endfor %}
+  </div>
+  <div class="board-col done" ondragover="event.preventDefault()">
+    <div class="board-col-head" style="color:#41585F">Po wydarzeniu <span class="pill neutral">{{ columns.done|length }}</span></div>
+    {% for e in columns.done %}{% include "partials/_board_card.html" with event=e %}{% endfor %}
+  </div>
+</div>
+
+<div style="width:280px;flex:none" class="card">
+  <div class="card-head">Kto może wziąć dziś</div>
+  <div style="padding:10px">
+    {% for team in teams %}
+    <div class="card" style="padding:8px 10px;margin-bottom:8px" draggable="true"
+         ondragstart="event.dataTransfer.setData('text/team-id', '{{ team.pk }}')">
+      <div style="display:flex;align-items:center;gap:6px">
+        <span class="dot {{ team|team_slug_class }}"></span>
+        <span style="font-weight:600;font-size:12.5px">{{ team.name }}</span>
+      </div>
+      <div class="progress-track {{ team|team_slug_class }}" style="margin-top:6px">
+        <div class="progress-fill" style="width:{{ team.utilization_today }}%"></div>
+      </div>
+      <div style="font-size:11px;color:var(--ink-faint);margin-top:4px">
+        {% for m in team.memberships.all %}{% if not m.left_at %}{{ m.animator.display_name|default:m.animator }}{% if not forloop.last %}, {% endif %}{% endif %}{% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div style="padding:0 10px 10px;font-size:11px;color:var(--ink-faint)">Przeciągnij zespół na kartę wydarzenia</div>
+</div>
+</div>
+
+<script>
+document.querySelectorAll('.board-col').forEach(function (col) {
+  col.addEventListener('drop', function (e) {
+    e.preventDefault();
+    const teamId = e.dataTransfer.getData('text/team-id');
+    const card = e.target.closest('.board-card');
+    if (!teamId || !card) return;
+    const eventId = card.id.replace('board-card-', '');
+    htmx.ajax('POST', `/hx/events/${eventId}/assign/`, {
+      values: { team_id: teamId }, target: '#' + card.id, swap: 'outerHTML',
+    });
+  });
+});
+</script>
+{% endblock %}

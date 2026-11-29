@@ -1,0 +1,9 @@
+# Pełna ścieżka do Pythona — cron ma własny, okrojony PATH (patrz gotcha w
+# Agencja Kelnerska Kaszuby README_DEPLOY_PROXMOX.md).
+*/5 * * * * cd /app && /usr/local/bin/python manage.py expire_proposals >> /proc/1/fd/1 2>&1
+*/15 * * * * cd /app && /usr/local/bin/python manage.py send_reminders >> /proc/1/fd/1 2>&1
+# Job spójności: przejścia statusu zależne wyłącznie od czasu (CONFIRMED -> IN_PROGRESS -> DONE)
+# + tworzenie faktur WAITING_REPORT (R5). Co 15 min, przesunięte o 5 min względem powyższego.
+5-59/15 * * * * cd /app && /usr/local/bin/python manage.py recompute_statuses >> /proc/1/fd/1 2>&1
+# Wypłaty za miesiąc poprzedni — 1. dnia miesiąca w nocy.
+0 2 1 * * cd /app && /usr/local/bin/python manage.py generate_payouts >> /proc/1/fd/1 2>&1

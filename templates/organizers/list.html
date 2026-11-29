@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Organizatorzy — {{ brand }}{% endblock %}
+{% block topbar_title %}Organizatorzy{% endblock %}
+{% block content %}
+<div style="display:flex;justify-content:space-between;margin-bottom:14px">
+  <div class="segmented">
+    <a href="?" class="{% if not active_type %}active{% endif %}">Wszyscy · {{ total }}</a>
+    <a href="?type=private" class="{% if active_type == 'private' %}active{% endif %}">Prywatni · {{ counts.private }}</a>
+    <a href="?type=company" class="{% if active_type == 'company' %}active{% endif %}">Firmy · {{ counts.company }}</a>
+    <a href="?type=school" class="{% if active_type == 'school' %}active{% endif %}">Szkoły · {{ counts.school }}</a>
+    <a href="?type=institution" class="{% if active_type == 'institution' %}active{% endif %}">Instytucje · {{ counts.institution }}</a>
+  </div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 340px;gap:16px;align-items:start">
+  <div class="card">
+    <table class="table-std">
+      <thead><tr><th>Organizator</th><th>Typ</th><th>Kontakt</th><th>Status</th></tr></thead>
+      <tbody>
+        {% for o in organizers %}
+        <tr class="{% if selected.pk == o.pk %}selected{% endif %}{% if o.status == 'dormant' %} dormant{% endif %}"
+            hx-get="{% url 'organizers:organizer_detail_panel' o.pk %}" hx-target="#organizer-panel" style="cursor:pointer">
+          <td>{{ o.name }}<div style="font-size:11px;color:var(--ink-disabled)">{{ o.city }}</div></td>
+          <td>{{ o.get_type_display }}</td>
+          <td>{{ o.phone }}</td>
+          <td><span class="pill {% if o.status == 'key' %}info{% elif o.status == 'active' %}ok{% elif o.status == 'new' %}warn{% else %}neutral{% endif %}">{{ o.get_status_display }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div id="organizer-panel">{% include "organizers/_detail_panel.html" %}</div>
+</div>
+{% endblock %}

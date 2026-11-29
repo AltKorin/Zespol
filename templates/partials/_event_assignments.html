@@ -1,0 +1,45 @@
+{% load ui %}
+<div id="event-assignments">
+  <div style="margin-top:4px">
+    Wymagani: <strong{% if event.is_unstaffed %} style="color:var(--alarm)"{% endif %}>{{ event.staffed_count }}/{{ event.required_animators }} osób</strong>
+  </div>
+
+  <div style="margin-top:14px;font-weight:600;font-size:13px">Przydziały</div>
+  {% for a in event.assignments.all %}
+    {% if a.status != 'cancelled' %}
+    <div class="event-row {{ a.team|team_slug_class }}" style="padding:8px 0">
+      <div class="dot" style="align-self:center"></div>
+      <div class="body">{{ a.team|default:a.animator }}{% if a.is_support %} · wsparcie{% endif %} — <span class="pill {{ a.status|status_class }}">{{ a.get_status_display }}</span></div>
+      {% if is_staff_role %}
+      <div style="display:flex;gap:6px">
+        {% if a.status == 'proposed' %}
+        <button class="btn accent sm" hx-post="{% url 'events:accept_assignment_staff' a.pk %}" hx-target="#event-assignments" hx-swap="outerHTML">Zaakceptuj</button>
+        {% endif %}
+        <button class="btn outline sm" hx-post="{% url 'events:unassign' event.pk a.pk %}" hx-target="#event-assignments" hx-swap="outerHTML">Usuń</button>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+  {% empty %}
+    <div style="font-size:11.5px;color:var(--ink-faint)">Brak przydziałów.</div>
+  {% endfor %}
+
+  {% if is_staff_role %}
+  <div style="display:flex;gap:8px;margin-top:12px">
+    <form hx-post="{% url 'events:assign' event.pk %}" hx-target="#event-assignments" hx-swap="outerHTML" style="display:flex;gap:6px;flex:1">
+      <select name="team_id" style="flex:1;padding:6px;border:1px solid var(--border);border-radius:7px">
+        <option value="">Przydziel zespół…</option>
+        {% for team in assignable_teams %}<option value="{{ team.pk }}">{{ team.name }}</option>{% endfor %}
+      </select>
+      <button class="btn outline sm" type="submit">Dodaj</button>
+    </form>
+    <form hx-post="{% url 'events:assign' event.pk %}" hx-target="#event-assignments" hx-swap="outerHTML" style="display:flex;gap:6px;flex:1">
+      <select name="animator_id" style="flex:1;padding:6px;border:1px solid var(--border);border-radius:7px">
+        <option value="">Przydziel animatora…</option>
+        {% for animator in assignable_animators %}<option value="{{ animator.pk }}">{{ animator.display_name|default:animator.username }}</option>{% endfor %}
+      </select>
+      <button class="btn outline sm" type="submit">Dodaj</button>
+    </form>
+  </div>
+  {% endif %}
+</div>

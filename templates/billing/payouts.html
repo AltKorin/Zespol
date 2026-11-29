@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Wypłaty — {{ brand }}{% endblock %}
+{% block topbar_title %}Rozliczenia{% endblock %}
+{% block content %}
+<div class="segmented" style="margin-bottom:14px">
+  <a href="{% url 'billing:invoice_list' %}">Faktury klientów</a>
+  <a href="{% url 'billing:payout_list' %}" class="active">Wypłaty zespołów</a>
+</div>
+<div class="card">
+<table class="table-std">
+  <thead><tr><th>Miesiąc</th><th>Zespół / animator</th><th>Kwota</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+    {% for payout in payouts %}{% include "billing/_payout_row.html" %}{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

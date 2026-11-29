@@ -1,0 +1,230 @@
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+load_dotenv(BASE_DIR / '.env')
+
+SECRET_KEY = os.environ.get('SECRET_KEY', 'zmien-mnie-na-produkcji')
+DEBUG = os.environ.get('DEBUG', 'False') == 'True'
+
+# Hostowana wersja: zespol.sudomie.pl. Własna instalacja: ALLOWED_HOSTS=twoja.domena (po przecinku).
+ALLOWED_HOSTS = [h for h in os.environ.get('ALLOWED_HOSTS', 'zespol.sudomie.pl,localhost,127.0.0.1').split(',') if h]
+
+# Nazwa widoczna w panelu i mailach (pierwsza branża: animatorzy).
+BRAND = os.environ.get('BRAND', 'Animatorzy')
+
+# Wymagane za reverse proxy (nginx) + Cloudflare Tunnel — inaczej Django
+# odrzuca POST-y (HTMX) z powodu niezgodności Origin/Referer za proxy.
+CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o]
+
+# ── Tryb demonstracyjny ───────────────────────────────────────────────────────
+# Pełny stos produkcyjny, tylko z danymi oznaczonymi jako przykładowe (fixtures
+# demo/). Włącza pasek „wersja demonstracyjna" + noindex. NIE zmienia DEBUG —
+# demo chodzi z DEBUG=False na tym samym stosie co produkcja.
+#
+# UWAGA (gotcha z wdrożenia Kelnerskiej): `sudomie.pl` ma zarządzany przez
+# Cloudflare `robots.txt` (AI Crawl Control), który dokleja własne reguły PRZED
+# regułami z originu — sam `Disallow: /` w robots.txt bywa nieskuteczny.
+# Blokada indeksowania musi więc iść przez `<meta name="robots" content="noindex">`
+# w `base.html` (patrz `{% if demo %}` tam), nie tylko przez robots.txt.
+DEMO = os.environ.get('DEMO', 'False') == 'True'
+
+# ── Poczta ────────────────────────────────────────────────────────────────────
+# Bez EMAIL_HOST maile lądują w konsoli — bezpieczne na demo, do nikogo nie dzwoni.
+EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
+if EMAIL_HOST:
+    EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+    EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+    EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True') == 'True'
+    EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+    EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
+else:
+    EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
+DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', f'{BRAND} <no-reply@sudomie.pl>')
+
+# ── Reguły biznesowe (patrz apps/events/services.py, R1-R8 w design_handoff/DJANGO_PLAN.md) ──
+DAY_START_HOUR = int(os.environ.get('DAY_START_HOUR', '8'))   # oś godzinowa tablicy przydziałów
+DAY_END_HOUR = int(os.environ.get('DAY_END_HOUR', '21'))
+
+INSTALLED_APPS = [
+    # jazzmin MUSI być pierwszy — podmienia szablony django.contrib.admin
+    'jazzmin',
+
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+    'django.contrib.humanize',
+    'django.contrib.postgres',
+
+    'apps.accounts',
+    'apps.teams',
+    'apps.organizers',
+    'apps.events',
+    'apps.comms',
+    'apps.billing',
+    'apps.ops',
+    'apps.mobile',
+
+    'simple_history',
+]
+
+AUTH_USER_MODEL = 'accounts.User'
+
+MIDDLEWARE = [
+    'django.middleware.security.SecurityMiddleware',
+    'django.contrib.sessions.middleware.SessionMiddleware',
+    'django.middleware.common.CommonMiddleware',
+    'django.middleware.csrf.CsrfViewMiddleware',
+    'django.contrib.auth.middleware.AuthenticationMiddleware',
+    # Po AuthenticationMiddleware — bez tego history_user jest zawsze None.
+    'simple_history.middleware.HistoryRequestMiddleware',
+    'django.contrib.messages.middleware.MessageMiddleware',
+    'django.middleware.clickjacking.XFrameOptionsMiddleware',
+]
+
+ROOT_URLCONF = 'config.urls'
+
+TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [BASE_DIR / 'templates'],
+        'APP_DIRS': True,
+        'OPTIONS': {
+            'context_processors': [
+                'django.template.context_processors.debug',
+                'django.template.context_processors.request',
+                'django.contrib.auth.context_processors.auth',
+                'django.contrib.messages.context_processors.messages',
+                'config.context_processors.demo_mode',
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = 'config.wsgi.application'
+
+# PostgreSQL — jak w Agencja Kelnerska Kaszuby: R4 (kolizje terminów animatora)
+# wymaga ExclusionConstraint na tstzrange (rozszerzenie btree_gist), którego
+# MySQL/SQLite nie mają. Hosting: ProxMox, więc pełna swoboda co do silnika.
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': os.environ.get('DB_NAME', 'zespol'),
+        'USER': os.environ.get('DB_USER', 'zespol'),
+        'PASSWORD': os.environ.get('DB_PASSWORD', 'zespol_dev'),
+        'HOST': os.environ.get('DB_HOST', 'localhost'),
+        'PORT': os.environ.get('DB_PORT', '5434'),
+    }
+}
+
+AUTH_PASSWORD_VALIDATORS = [
+    {'NAME': 'django.contrib.auth.password_validation.UserAttributeSimilarityValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator'},
+    {'NAME': 'django.contrib.auth.password_validation.NumericPasswordValidator'},
+]
+
+LANGUAGE_CODE = 'pl'
+TIME_ZONE = 'Europe/Warsaw'
+USE_I18N = True
+USE_TZ = True
+
+STATIC_URL = '/static/'
+STATIC_ROOT = BASE_DIR / 'public' / 'static'
+_EXTRA_STATIC = BASE_DIR / 'static'
+STATICFILES_DIRS = [_EXTRA_STATIC] if _EXTRA_STATIC.exists() else []
+
+# Nazwy plików statycznych z hashem treści — nginx serwuje /static/ z
+# `Cache-Control: immutable`, więc nowa treść musi mieć nowy adres.
+# UWAGA: `collectstatic` wywala się (i kontener nie wstanie, entrypoint.sh ma
+# `set -e`), jeśli jakikolwiek `url()` w CSS wskazuje na nieistniejący plik.
+# ManifestStaticFilesStorage tylko poza DEBUG — w dev/testach wymagałby
+# `collectstatic` przed KAŻDYM `runserver`/`manage.py test`, bo bez zbudowanego
+# manifestu `{% static %}` rzuca wyjątkiem zamiast po prostu zwrócić /static/x.
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {
+        'BACKEND': (
+            'django.contrib.staticfiles.storage.StaticFilesStorage' if DEBUG
+            else 'django.contrib.staticfiles.storage.ManifestStaticFilesStorage'
+        ),
+    },
+}
+
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'public' / 'media'
+
+DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+LOGIN_URL = '/logowanie/'
+LOGIN_REDIRECT_URL = '/'
+LOGOUT_REDIRECT_URL = '/logowanie/'
+
+# Bezpieczeństwo (produkcja). Cloudflare Tunnel terminuje SSL na brzegu, nginx
+# dostaje ruch po zwykłym HTTP wewnątrz sieci Dockera i ustawia
+# X-Forwarded-Proto: https (patrz nginx/default.conf) — SECURE_PROXY_SSL_HEADER
+# każe Django to zaufać, inaczej request.is_secure() zawsze zwróci False.
+if not DEBUG:
+    CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_SECURE = True
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = 'Lax'
+    SECURE_BROWSER_XSS_FILTER = True
+    X_FRAME_OPTIONS = 'DENY'
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+    SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', 'False') == 'True'
+    SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', '0'))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+
+# ── Jazzmin admin theme ───────────────────────────────────────────────────────
+JAZZMIN_SETTINGS = {
+    "site_title": BRAND,
+    "site_header": f"Serwis — {BRAND}",
+    "site_brand": BRAND,
+    "welcome_sign": f"Serwis — {BRAND}",
+    "show_sidebar": True,
+    "navigation_expanded": True,
+    "order_with_respect_to": [
+        "events", "teams", "organizers", "accounts", "comms", "billing", "auth",
+    ],
+    "icons": {
+        "auth": "fas fa-users-cog",
+        "auth.user": "fas fa-user",
+        "auth.group": "fas fa-users",
+        "accounts.user": "fas fa-id-card",
+        "accounts.animatorprofile": "fas fa-child",
+        "accounts.loginevent": "fas fa-history",
+        "teams.team": "fas fa-people-group",
+        "teams.skill": "fas fa-star",
+        "teams.teammembership": "fas fa-user-check",
+        "teams.availability": "fas fa-calendar-xmark",
+        "organizers.organizer": "fas fa-building",
+        "events.event": "fas fa-calendar-day",
+        "events.assignment": "fas fa-clipboard-check",
+        "events.eventreport": "fas fa-file-lines",
+        "events.equipment": "fas fa-box",
+        "comms.message": "fas fa-comments",
+        "comms.notification": "fas fa-bell",
+        "comms.activitylog": "fas fa-list",
+        "billing.invoice": "fas fa-file-invoice-dollar",
+        "billing.payout": "fas fa-money-bill-wave",
+    },
+    "default_icon_parents": "fas fa-folder",
+    "default_icon_children": "fas fa-circle",
+}
+
+JAZZMIN_UI_TWEAKS = {
+    "navbar": "navbar-dark",
+    "navbar_fixed": True,
+    "sidebar_fixed": True,
+    "sidebar": "sidebar-dark-navy",
+    "accent": "accent-navy",
+    "theme": "default",
+    "dark_mode_theme": None,
+}

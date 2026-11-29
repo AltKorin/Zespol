@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Tablica przydziałów — {{ brand }}{% endblock %}
+{% block topbar_title %}Tablica przydziałów{% endblock %}
+{% block content %}
+<div style="margin-bottom:6px">
+  <a href="{% url 'ops:board_kanban' %}" class="btn outline sm">Widok kolejki (kanban)</a>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">
+  <div class="font-head" style="font-weight:700;font-size:15px">Doba operacyjna · {{ day|date:"l d.m" }}</div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <a class="btn outline sm" href="?date={{ prev_day|date:'Y-m-d' }}">‹ poprzedni</a>
+    <a class="btn outline sm" href="?date={{ today|date:'Y-m-d' }}">Dziś</a>
+    <a class="btn outline sm" href="?date={{ next_day|date:'Y-m-d' }}">następny ›</a>
+  </div>
+</div>
+<div style="font-size:12px;color:var(--ink-faint);margin-bottom:12px">
+  {{ events_count }} wydarzeń · {{ unstaffed_count }} bez obsady · teraz {{ now|date:"H:i" }}
+</div>
+
+<div class="timeline-container">
+  {% for lane in lanes %}
+  <div class="timeline-lane">
+    <div class="timeline-lane-label">
+      <div class="name"><span class="dot {{ lane.team|team_slug_class }}"></span> {{ lane.team.name }}</div>
+      <div class="sub">{{ lane.team.memberships.count }} os.{% with lead=lane.team.lead %}{% if lead %} · {{ lead.display_name|default:lead }}{% endif %}{% endwith %}</div>
+    </div>
+    <div class="timeline-track {{ lane.team|team_slug_class }}">
+      {% for block in lane.blocks %}
+      <div class="timeline-block" style="left:{{ block.left }}%;width:{{ block.width }}%">
+        <div class="t">{{ block.assignment.event.title }}</div>
+        <div class="s">{{ block.assignment.event.start|date:"H:i" }}–{{ block.assignment.event.end|date:"H:i" }}</div>
+      </div>
+      {% endfor %}
+      {% if now_pct %}<div class="timeline-now" style="left:{{ now_pct }}%"></div>{% endif %}
+    </div>
+  </div>
+  {% endfor %}
+  {% if unstaffed_blocks %}
+  <div class="timeline-lane unstaffed">
+    <div class="timeline-lane-label"><div class="name" style="color:#8F3624">Bez obsady</div></div>
+    <div class="timeline-track">
+      {% for block in unstaffed_blocks %}
+      <div class="timeline-block" style="left:{{ block.left }}%;width:{{ block.width }}%">
+        <div class="t">{{ block.event.title }}</div>
+        <div class="s">{{ block.event.start|date:"H:i" }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+<div style="font-size:11px;color:var(--ink-faint);margin-top:8px">
+  Linia „teraz {{ now|date:"H:i" }}" · Kliknięcie bloku otwiera wydarzenie · przeciągnięcie zmienia zespół lub godzinę
+</div>
+{% endblock %}

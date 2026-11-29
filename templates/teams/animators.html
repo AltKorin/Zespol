@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Animatorzy — {{ brand }}{% endblock %}
+{% block topbar_title %}Animatorzy{% endblock %}
+{% block content %}
+<div class="segmented" style="margin-bottom:14px">
+  <a href="?" class="{% if not active_filter %}active{% endif %}">Wszyscy</a>
+  <a href="?filter=available" class="{% if active_filter == 'available' %}active{% endif %}">Dostępni dziś</a>
+</div>
+<div class="card">
+<table class="table-std">
+  <thead><tr><th>Animator</th><th>Zespół</th><th>Specjalizacja</th><th>Ocena</th></tr></thead>
+  <tbody>
+    {% for a in animators %}
+    <tr>
+      <td style="display:flex;align-items:center;gap:8px">
+        <span class="avatar">{{ a.initials }}</span>
+        <div>{{ a.display_name|default:a.username }}<div style="font-size:11px;color:var(--ink-disabled)">{{ a.animator.city }}</div></div>
+      </td>
+      <td>{% for m in a.memberships.all %}<span class="chip">{{ m.team.name }}</span>{% endfor %}</td>
+      <td>{% for s in a.animator.skills.all %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+      <td>{{ a.animator.rating_avg|default:"—" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

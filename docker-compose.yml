@@ -1,0 +1,73 @@
+# Stos produkcyjny (ProxMox) — ten sam kształt co Agencja Kelnerska Kaszuby/InnDesk:
+# postgres + web (gunicorn) + cron (expire_proposals, send_reminders...) + nginx + cloudflared.
+#
+# Lokalny dev: `docker compose up -d postgres` uruchamia TYLKO bazę — appka
+# działa poza Dockerem przez `manage.py runserver` (patrz HANDOFF.md).
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-zespol}
+      POSTGRES_USER: ${DB_USER:-zespol}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-zespol_dev}
+    ports:
+      # Tylko loopback hosta — dla `manage.py runserver` lokalnie.
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-zespol} -d ${DB_NAME:-zespol}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    volumes:
+      - staticfiles:/app/public/static
+      - media:/app/public/media
+
+  cron:
+    build: .
+    entrypoint: ./cron_entrypoint.sh
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    # Celowo BEZ `ports:` — cloudflared dogaduje się z nginx przez wewnętrzną
+    # sieć Dockera (`http://nginx:80` w cloudflared/config.yml).
+    depends_on:
+      - web
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - staticfiles:/app/public/static:ro
+      - media:/app/public/media:ro
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    volumes:
+      - ./cloudflared:/etc/cloudflared:ro
+    depends_on:
+      - nginx
+
+volumes:
+  pgdata:
+  staticfiles:
+  media:

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Rozliczenia — {{ brand }}{% endblock %}
+{% block topbar_title %}Rozliczenia{% endblock %}
+{% block content %}
+<div class="segmented" style="margin-bottom:14px">
+  <a href="{% url 'billing:invoice_list' %}" class="active">Faktury klientów</a>
+  <a href="{% url 'billing:payout_list' %}">Wypłaty zespołów</a>
+</div>
+<div class="kpi-row">
+  <div class="kpi-tile"><div class="kpi-label">Do zafakturowania</div><div class="kpi-value">{{ kpi.to_invoice_amount|floatformat:0 }} zł</div></div>
+  <div class="kpi-tile {% if kpi.overdue_count %}alarm{% endif %}"><div class="kpi-label">Po terminie</div><div class="kpi-value {% if kpi.overdue_count %}alarm{% endif %}">{{ kpi.overdue_amount|floatformat:0 }} zł</div><div class="kpi-caption">{{ kpi.overdue_count }} faktur</div></div>
+  <div class="kpi-tile"><div class="kpi-label">Wypłaty do zatwierdzenia</div><div class="kpi-value">{{ kpi.payouts_to_approve }}</div></div>
+  <div class="kpi-tile"><div class="kpi-label">Przychód miesiąca</div><div class="kpi-value">{{ kpi.revenue_month|floatformat:0 }} zł</div></div>
+</div>
+<div class="card">
+<table class="table-std" id="invoice-table">
+  <thead><tr><th>Numer</th><th>Organizator</th><th>Kwota</th><th>Termin</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+    {% for invoice in invoices %}{% include "billing/_invoice_row.html" %}{% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
