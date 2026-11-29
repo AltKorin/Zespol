@@ -1,5 +1,6 @@
 """Prawa z docstringu apps/zapytania/services.py, sprawdzane na setkach losowych wejść (Hypothesis)."""
 import json
+import uuid
 from datetime import timedelta
 
 from django.test import TestCase, override_settings
@@ -53,8 +54,8 @@ class PrawaZapytan(HTestCase):
     @hsettings(max_examples=30, deadline=None)
     @given(st.emails(), st.booleans())
     def test_organizator_bez_duplikatow_po_emailu(self, email, wielkie):
-        a = Zapytanie.objects.create(klucz=f'a-{email}', imie='A', email=email)
-        b = Zapytanie.objects.create(klucz=f'b-{email}', imie='B', email=email.upper() if wielkie else email)
+        a = Zapytanie.objects.create(klucz=uuid.uuid4().hex, imie='A', email=email)
+        b = Zapytanie.objects.create(klucz=uuid.uuid4().hex, imie='B', email=email.upper() if wielkie else email)
         self.assertEqual(zamien_na_organizatora(a).pk, zamien_na_organizatora(b).pk)
         self.assertEqual(Organizer.objects.filter(email__iexact=email).count(), 1)
 

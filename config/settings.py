@@ -39,18 +39,39 @@ DEMO = os.environ.get('DEMO', 'False') == 'True'
 # Pusty = endpointu nie ma (flaga). Ten sam token w chat_proxy jako ZESPOL_API_TOKEN.
 ZAPYTANIA_TOKEN = os.environ.get('ZAPYTANIA_TOKEN', '')
 
+# ── Logowanie przez Konto sudomie (OIDC, core_sso) ──
+# Puste OIDC_ISSUER = przycisku „Zaloguj przez …” nie ma (flaga). Lokalne loginy zostają jako awaryjne.
+OIDC_ISSUER = os.environ.get('OIDC_ISSUER', '').rstrip('/')
+OIDC_DISCOVERY_URL = os.environ.get('OIDC_DISCOVERY_URL') or (OIDC_ISSUER + '/.well-known/openid-configuration/' if OIDC_ISSUER else '')
+OIDC_CLIENT_ID = os.environ.get('OIDC_CLIENT_ID', '')
+OIDC_CLIENT_SECRET = os.environ.get('OIDC_CLIENT_SECRET', '')
+OIDC_NAZWA = os.environ.get('OIDC_NAZWA', 'Konto sudomie')
+KONTO_URL = os.environ.get('KONTO_URL', 'https://konto.sudomie.pl')
+SSO_PRODUKT = 'zespol'  # klucz w claimie firmy[].produkty (Konto: produkty.json)
+SSO_FIRMA = os.environ.get('ZESPOL_FIRMA', '')  # instalacja jednej firmy: id firmy z Konta; puste = każda firma z dostępem
+SSO_PO_ZALOGOWANIU = 'apps.accounts.sso.role_z_konta'
+SSO_KOMUNIKATY = {
+    'brak_firmy': 'Twoje konto nie należy do tej firmy. Poproś właściciela o zaproszenie w Koncie sudomie.',
+    'brak_dostepu': 'Nie masz dostępu do panelu zespołu. Poproś właściciela o dostęp w Koncie sudomie.',
+    'wylaczone': 'Twoje konto w panelu jest wyłączone. Skontaktuj się z koordynatorem.',
+}
+
 # ── Poczta ────────────────────────────────────────────────────────────────────
 # Bez EMAIL_HOST maile lądują w konsoli — bezpieczne na demo, do nikogo nie dzwoni.
 EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
 if EMAIL_HOST:
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
-    EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
-    EMAIL_USE_TLS = os.environ.get('EMAIL_USE_TLS', 'True') == 'True'
+    EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '465'))
+    # mail.sudomie.pl:465 = SSL (CLAUDE.md: poczta systemowa rodziny sudomie); 587 = STARTTLS
+    EMAIL_USE_SSL = EMAIL_PORT == 465
+    EMAIL_USE_TLS = not EMAIL_USE_SSL
     EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
     EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '')
 else:
     EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'
 DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', f'{BRAND} <no-reply@sudomie.pl>')
+# Gdzie trafia odpowiedź klienta na mail z no-reply (Reply-To), np. skrzynka koordynatora.
+KONTAKT_EMAIL = os.environ.get('KONTAKT_EMAIL', '')
 
 # ── Reguły biznesowe (patrz apps/events/services.py, R1-R8 w design_handoff/DJANGO_PLAN.md) ──
 DAY_START_HOUR = int(os.environ.get('DAY_START_HOUR', '8'))   # oś godzinowa tablicy przydziałów
@@ -83,6 +104,7 @@ INSTALLED_APPS = [
     'apps.zapytania',
 
     'simple_history',
+    'core_sso',  # logowanie kontem sudomie (agency-platform-core)
 ]
 
 AUTH_USER_MODEL = 'accounts.User'

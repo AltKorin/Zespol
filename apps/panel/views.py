@@ -475,8 +475,10 @@ def faktura_akcja(request, pk, akcja):
         i.save()
         messages.success(request, f'Wystawiono {i.number}.')
     elif akcja == 'przypomnij' and i.status == InvoiceStatus.ISSUED:
-        billing_services.send_invoice_reminder(i)
-        messages.success(request, 'Wysłano przypomnienie o płatności.')
+        if billing_services.send_invoice_reminder(i):
+            messages.success(request, f'Wysłano przypomnienie do {i.organizer.email}.')
+        else:
+            messages.error(request, f'{i.organizer} nie ma adresu e-mail — dopisz go w Organizatorach.')
     elif akcja == 'oplacona' and i.status == InvoiceStatus.ISSUED:
         i.status, i.paid_at = InvoiceStatus.PAID, timezone.localdate()
         i.save(update_fields=['status', 'paid_at'])

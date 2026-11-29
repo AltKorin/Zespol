@@ -10,6 +10,7 @@ urlpatterns = [
 
     path('', include('apps.ops.urls')),
     path('', include('apps.accounts.urls')),
+    path('oidc/', include('core_sso.urls')),  # redirect_uri: /oidc/callback/
     path('', include('apps.panel.urls')),
     path('', include('apps.zapytania.urls')),
     path('moje/', include('apps.mobile.urls')),

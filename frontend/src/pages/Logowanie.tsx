@@ -5,7 +5,7 @@ import type { Wspolne } from "@/lib/typy";
 
 const POLE = "w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-export default function Logowanie({ blad }: { blad: string }) {
+export default function Logowanie({ blad, sso }: { blad: string; sso: { nazwa: string } | null }) {
   const { marka, komunikaty, demo } = usePage<Wspolne>().props;
   const form = useForm({ login: "", haslo: "" });
   return (
@@ -18,6 +18,12 @@ export default function Logowanie({ blad }: { blad: string }) {
           </div>
           {demo && <p className="rounded-md bg-akcent/15 p-3 text-sm">Wersja demonstracyjna: dane przykładowe.</p>}
           {komunikaty.map((k, i) => <p key={i} role="status" className="rounded-md bg-secondary p-3 text-sm">{k.tekst}</p>)}
+          {sso && (
+            <>
+              <Button asChild className="w-full"><a href={`/oidc/login/?next=${encodeURIComponent(new URLSearchParams(window.location.search).get("next") ?? "/")}`}>Zaloguj przez {sso.nazwa}</a></Button>
+              <div className="flex items-center gap-3 text-xs text-muted-foreground"><span className="h-px flex-1 bg-border" />albo loginem i hasłem<span className="h-px flex-1 bg-border" /></div>
+            </>
+          )}
           <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); form.post(window.location.pathname + window.location.search, { preserveState: true }); }}>
             <div className="space-y-1.5">
               <label htmlFor="login" className="block text-sm font-medium">Login</label>
@@ -30,7 +36,7 @@ export default function Logowanie({ blad }: { blad: string }) {
                 aria-describedby={blad ? "blad-logowania" : undefined} value={form.data.haslo} onChange={(e) => form.setData("haslo", e.target.value)} className={POLE} />
               {blad && <p id="blad-logowania" role="alert" className="text-sm text-destructive">{blad}</p>}
             </div>
-            <Button className="w-full" disabled={form.processing}>{form.processing ? "Loguję…" : "Zaloguj"}</Button>
+            <Button className="w-full" variant={sso ? "outline" : "default"} disabled={form.processing}>{form.processing ? "Loguję…" : "Zaloguj"}</Button>
           </form>
         </CardContent>
       </Card>

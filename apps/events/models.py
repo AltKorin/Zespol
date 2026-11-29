@@ -180,6 +180,8 @@ class EventReport(models.Model):
     equipment_returned = models.BooleanField('sprzęt zwrócony', default=False)
     extra_hours = models.DecimalField('nadgodziny', max_digits=4, decimal_places=2, default=0)
 
+    history = HistoricalRecords()
+
     class Meta:
         verbose_name = 'raport z wydarzenia'
         verbose_name_plural = 'raporty z wydarzeń'
@@ -191,6 +193,8 @@ class EventReport(models.Model):
 class Equipment(models.Model):
     name = models.CharField('nazwa', max_length=80)
     total_qty = models.PositiveSmallIntegerField('ilość łącznie', default=1)
+
+    history = HistoricalRecords()
 
     class Meta:
         verbose_name = 'sprzęt'
@@ -207,6 +211,8 @@ class EquipmentBooking(models.Model):
     qty = models.PositiveSmallIntegerField(default=1)
     checked_out_at = models.DateTimeField(null=True, blank=True)
     checked_in_at = models.DateTimeField(null=True, blank=True)
+
+    history = HistoricalRecords()
 
     class Meta:
         verbose_name = 'rezerwacja sprzętu'

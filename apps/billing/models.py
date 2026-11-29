@@ -83,6 +83,8 @@ class PayoutLine(models.Model):
     assignment = models.ForeignKey('events.Assignment', on_delete=models.PROTECT, related_name='payout_lines')
     amount = models.DecimalField('kwota', max_digits=8, decimal_places=2)
 
+    history = HistoricalRecords()
+
     class Meta:
         verbose_name = 'pozycja wypłaty'
         verbose_name_plural = 'pozycje wypłat'

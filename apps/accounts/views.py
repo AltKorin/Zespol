@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth import authenticate, login
 from django.shortcuts import redirect
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -23,4 +24,4 @@ def logowanie(request):
             login(request, user)
             return redirect(_dalej(request))
         blad = 'Zły login albo hasło.'
-    return render(request, 'Logowanie', {'blad': blad})
+    return render(request, 'Logowanie', {'blad': blad, 'sso': {'nazwa': settings.OIDC_NAZWA} if settings.OIDC_ISSUER else None})

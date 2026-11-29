@@ -1,7 +1,8 @@
 """R5-R7 (patrz design_handoff/DJANGO_PLAN.md, sekcja 3)."""
 from datetime import datetime, timedelta
 
-from django.core.mail import send_mail
+from django.conf import settings
+from django.core.mail import EmailMessage
 from django.utils import timezone
 
 from .models import Invoice, InvoiceStatus, Payout, PayoutLine
@@ -29,15 +30,20 @@ def mark_report_submitted_effects(event):
 
 
 def send_invoice_reminder(invoice):
-    """R6 — akcja „Monituj" z widoku Rozliczeń."""
+    """R6 — akcja „Przypomnij” z widoku Rozliczeń. Zwraca False (i nic nie liczy), gdy organizator nie ma e-maila.
+    Nadawca no-reply@sudomie.pl, odpowiedź klienta trafia do koordynatora (Reply-To: KONTAKT_EMAIL)."""
+    if not invoice.organizer.email:
+        return False
+    EmailMessage(
+        subject=f'Przypomnienie o płatności — faktura {invoice.number or invoice.pk}',
+        body=(f'Dzień dobry,\n\nprzypominamy o płatności za fakturę {invoice.number or invoice.pk} '
+              f'na kwotę {invoice.amount_net} zł netto — termin minął {invoice.overdue_days} dni temu.\n\n'
+              f'Jeśli płatność już wyszła, prosimy zignorować tę wiadomość.\n\n{settings.BRAND}'),
+        to=[invoice.organizer.email], reply_to=[settings.KONTAKT_EMAIL] if settings.KONTAKT_EMAIL else None,
+    ).send()
     invoice.reminders_sent += 1
     invoice.save(update_fields=['reminders_sent'])
-    send_mail(
-        subject=f'Przypomnienie o płatności — faktura {invoice.number or invoice.pk}',
-        message=f'Faktura dla {invoice.organizer} jest po terminie {invoice.overdue_days} dni.',
-        from_email=None,
-        recipient_list=[invoice.organizer.email] if invoice.organizer.email else [],
-    )
+    return True
 
 
 def generate_monthly_payouts(period_month):

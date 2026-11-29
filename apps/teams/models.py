@@ -6,6 +6,8 @@ from simple_history.models import HistoricalRecords
 class Skill(models.Model):
     name = models.CharField('nazwa', max_length=60, unique=True)  # "malowanie twarzy", "dmuchańce", "scena"
 
+    history = HistoricalRecords()
+
     class Meta:
         verbose_name = 'umiejętność'
         verbose_name_plural = 'umiejętności'
@@ -92,6 +94,8 @@ class TeamMembership(models.Model):
     joined_at = models.DateField('dołączył(a)')
     left_at = models.DateField('odszedł(a)', null=True, blank=True)
 
+    history = HistoricalRecords()
+
     class Meta:
         verbose_name = 'członkostwo zespołu'
         verbose_name_plural = 'członkostwa zespołów'
@@ -116,6 +120,8 @@ class Availability(models.Model):
     end = models.DateTimeField('do')
     kind = models.CharField(max_length=12, choices=KIND_CHOICES, default=OFF)
     reason = models.CharField('powód', max_length=140, blank=True)
+
+    history = HistoricalRecords()
 
     class Meta:
         verbose_name = 'niedostępność'
