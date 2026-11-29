@@ -3,6 +3,8 @@ from django.contrib import messages
 from django.middleware.csrf import get_token
 from inertia import share
 
+from config.branza import biezaca
+
 
 class WspolneDaneMiddleware:
     """Dane dostępne na każdej stronie React: nazwa, użytkownik, komunikaty, tryb demo."""
@@ -16,6 +18,7 @@ class WspolneDaneMiddleware:
         share(
             request,
             marka=settings.BRAND,
+            branza=lambda: {k: biezaca()[k] for k in ('wykonawca', 'zlecenie', 'uczestnicy', 'rodzaje')},
             demo=settings.DEMO,
             uzytkownik=lambda: ({'nazwa': user.get_full_name() or user.username, 'rola': user.role}
                                 if user.is_authenticated else None),

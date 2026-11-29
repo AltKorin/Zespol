@@ -12,7 +12,7 @@
 {% for e in entries %}
 <div class="card" style="padding:10px 14px;margin-bottom:8px;display:flex;justify-content:space-between">
   <span>{{ e.start|date:"d.m H:i" }}–{{ e.end|date:"d.m H:i" }}</span>
-  <span class="pill neutral">{{ e.get_kind_display }}</span>
+  <span class="pill neutral">{{ e.kind_label }}</span>
 </div>
 {% endfor %}
 {% endblock %}

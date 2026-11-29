@@ -12,9 +12,10 @@ from apps.accounts.models import AnimatorProfile, Role, User
 from apps.billing.models import Invoice, InvoiceStatus, Payout, PayoutStatus
 from apps.comms.models import ActivityLog
 from apps.events import services as event_services
-from apps.events.models import Assignment, AssignmentStatus, Event, EventKind, EventReport
+from apps.events.models import Assignment, AssignmentStatus, Event, EventReport
 from apps.organizers.models import Organizer, OrganizerStatus, OrganizerType
 from apps.teams.models import Skill, Team, TeamMembership
+from config.branza import biezaca, rodzaje_choices
 
 TEAMS = [
     ('Biedronki', '#C7452F', '#FBEDEA', '#C7452F', 'Kartuzy'),
@@ -23,7 +24,6 @@ TEAMS = [
     ('Delfinki', '#2E7D96', '#E7F1F4', '#1F6478', 'Gdynia'),
     ('Wesołki', '#2D6A4F', '#EAF3EE', '#2D6A4F', 'Sierakowice'),
 ]
-SKILLS = ['Malowanie twarzy', 'Dmuchańce', 'Scena i konferansjerka', 'Balony', 'Warsztaty plastyczne']
 FIRST_NAMES = ['Kasia', 'Ania', 'Magda', 'Ola', 'Zosia', 'Marta', 'Ewa', 'Nina', 'Tomek', 'Piotr',
                'Krzysiek', 'Michał', 'Weronika', 'Julia', 'Dominika', 'Basia', 'Karolina', 'Adam', 'Paweł']
 LAST_INITIALS = list('WKMLPRTSNBGJDZCF')
@@ -53,7 +53,7 @@ class Command(BaseCommand):
         if options['flush']:
             self._flush()
 
-        skills = [Skill.objects.get_or_create(name=n)[0] for n in SKILLS]
+        skills = [Skill.objects.get_or_create(name=n)[0] for n in biezaca()['umiejetnosci']]
         teams = self._make_teams(skills)
         animators = self._make_animators(teams, skills)
         coordinator = self._make_coordinator()
@@ -156,7 +156,7 @@ class Command(BaseCommand):
             duration_hours = random.choice([2, 3, 3, 4])
             end = start + timedelta(hours=duration_hours)
             organizer = random.choice(organizers)
-            kind = random.choice(list(EventKind))
+            kind = random.choice(rodzaje_choices())[0]
             title_tpl = random.choice(KIDS_EVENT_TITLES)
             title = title_tpl.format(
                 n=random.choice(['Zosi', 'Kuby', 'Ani', 'Mai', 'Antka']), k=random.randint(3, 10), o=organizer.name,

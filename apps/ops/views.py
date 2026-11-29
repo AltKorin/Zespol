@@ -49,7 +49,7 @@ CZYNNOSCI = {
 def _wydarzenie(e):
     """Wiersz wydarzenia na pulpicie i w listach React."""
     return {
-        'id': e.pk, 'tytul': e.title, 'rodzaj': e.get_kind_display(), 'miasto': e.city,
+        'id': e.pk, 'tytul': e.title, 'rodzaj': e.kind_label, 'miasto': e.city,
         'start': e.start.isoformat(), 'koniec': e.end.isoformat(),
         'status': e.status, 'status_nazwa': e.get_status_display(),
         'bez_obsady': e.is_unstaffed, 'organizator': str(e.organizer),

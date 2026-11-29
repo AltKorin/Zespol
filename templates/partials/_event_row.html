@@ -8,7 +8,7 @@
   <div class="bar"></div>
   <div class="body">
     <div class="title"><a href="{% url 'events:detail' event.pk %}">{{ event.title }}</a></div>
-    <div class="meta">{{ event.get_kind_display }} · {{ event.city }}</div>
+    <div class="meta">{{ event.kind_label }} · {{ event.city }}</div>
     <div style="margin-top:4px">
       {% for a in event.assignments.all %}{% if a.status != 'cancelled' and a.status != 'declined' %}
         <span class="chip team {{ a.team|team_slug_class }}">{{ a.team|default:a.animator }}</span>

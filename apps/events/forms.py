@@ -1,9 +1,13 @@
 from django import forms
 
+from config.branza import rodzaje_choices
+
 from .models import Event, EventReport
 
 
 class EventForm(forms.ModelForm):
+    kind = forms.ChoiceField(label='Rodzaj', choices=rodzaje_choices)  # słownik branży, nie stała w kodzie
+
     class Meta:
         model = Event
         fields = [

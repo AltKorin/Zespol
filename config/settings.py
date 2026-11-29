@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 
@@ -13,8 +14,10 @@ DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 # Hostowana wersja: zespol.sudomie.pl. Własna instalacja: ALLOWED_HOSTS=twoja.domena (po przecinku).
 ALLOWED_HOSTS = [h for h in os.environ.get('ALLOWED_HOSTS', 'zespol.sudomie.pl,localhost,127.0.0.1').split(',') if h]
 
-# Nazwa widoczna w panelu i mailach (pierwsza branża: animatorzy).
-BRAND = os.environ.get('BRAND', 'Animatorzy')
+# Branża ze słownika data/branze.json (animatorzy / kelnerzy / sprzatanie) — słownictwo i rodzaje zleceń.
+BRANZA = os.environ.get('BRANZA', 'animatorzy')
+# Nazwa widoczna w panelu i mailach; puste = marka branży ze słownika.
+BRAND = os.environ.get('BRAND') or json.loads((BASE_DIR / 'data' / 'branze.json').read_text('utf-8'))[BRANZA]['marka']
 
 # Wymagane za reverse proxy (nginx) + Cloudflare Tunnel — inaczej Django
 # odrzuca POST-y (HTMX) z powodu niezgodności Origin/Referer za proxy.

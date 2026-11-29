@@ -1,0 +1,51 @@
+{
+  "animatorzy": {
+    "marka": "Animatorzy",
+    "wykonawca": {"jeden": "animator", "wielu": "animatorzy", "dopelniacz": "animatora", "dopelniacz_mn": "animatorów"},
+    "zlecenie": {"jeden": "wydarzenie", "wielu": "wydarzenia"},
+    "uczestnicy": "liczba dzieci",
+    "rodzaje": [
+      {"id": "birthday", "nazwa": "Urodziny"},
+      {"id": "hotel_kids", "nazwa": "Animacje dla dzieci w hotelu"},
+      {"id": "heights", "nazwa": "Zajęcia wysokościowe"},
+      {"id": "archery_tag", "nazwa": "Archery tag"},
+      {"id": "bonfire", "nazwa": "Ognisko i wieczór tematyczny"},
+      {"id": "hotel_day", "nazwa": "Dzień atrakcji w hotelu"},
+      {"id": "picnic", "nazwa": "Piknik"},
+      {"id": "festival", "nazwa": "Festyn"},
+      {"id": "wedding", "nazwa": "Wesele"},
+      {"id": "workshop", "nazwa": "Warsztaty"},
+      {"id": "preschool", "nazwa": "Przedszkole / szkoła"}
+    ],
+    "umiejetnosci": ["Malowanie twarzy", "Dmuchańce", "Scena i konferansjerka", "Balony", "Warsztaty plastyczne",
+                     "Instruktor wspinaczki", "Archery tag", "Ognisko i fabuła"]
+  },
+  "kelnerzy": {
+    "marka": "Kelnerzy",
+    "wykonawca": {"jeden": "kelner", "wielu": "kelnerzy", "dopelniacz": "kelnera", "dopelniacz_mn": "kelnerów"},
+    "zlecenie": {"jeden": "przyjęcie", "wielu": "przyjęcia"},
+    "uczestnicy": "liczba gości",
+    "rodzaje": [
+      {"id": "wedding", "nazwa": "Wesele"},
+      {"id": "company_party", "nazwa": "Przyjęcie firmowe"},
+      {"id": "communion", "nazwa": "Komunia / chrzciny"},
+      {"id": "catering", "nazwa": "Catering wyjazdowy"},
+      {"id": "conference", "nazwa": "Konferencja"}
+    ],
+    "umiejetnosci": ["Obsługa bankietu", "Bar", "Wino / sommelier", "Obsługa à la carte", "Język angielski"]
+  },
+  "sprzatanie": {
+    "marka": "Sprzątanie",
+    "wykonawca": {"jeden": "osoba sprzątająca", "wielu": "osoby sprzątające", "dopelniacz": "osoby sprzątającej", "dopelniacz_mn": "osób sprzątających"},
+    "zlecenie": {"jeden": "zlecenie", "wielu": "zlecenia"},
+    "uczestnicy": "metraż (m²)",
+    "rodzaje": [
+      {"id": "apartment", "nazwa": "Apartament / mieszkanie na wynajem"},
+      {"id": "office", "nazwa": "Biuro"},
+      {"id": "after_party", "nazwa": "Sprzątanie po imprezie"},
+      {"id": "post_renovation", "nazwa": "Po remoncie"},
+      {"id": "hotel_rooms", "nazwa": "Pokoje hotelowe"}
+    ],
+    "umiejetnosci": ["Prasowanie", "Mycie okien", "Pranie tapicerki", "Prawo jazdy"]
+  }
+}

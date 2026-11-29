@@ -16,15 +16,6 @@ class TsTzRange(models.Func):
     output_field = DateTimeRangeField()
 
 
-class EventKind(models.TextChoices):
-    BIRTHDAY = 'birthday', 'Urodziny'
-    PICNIC = 'picnic', 'Piknik'
-    FESTIVAL = 'festival', 'Festyn'
-    WEDDING = 'wedding', 'Wesele'
-    WORKSHOP = 'workshop', 'Warsztaty'
-    PRESCHOOL = 'preschool', 'Przedszkole / szkoła'
-
-
 class EventStatus(models.TextChoices):
     DRAFT = 'draft', 'Szkic'
     UNSTAFFED = 'unstaffed', 'Nieobsadzone'
@@ -38,7 +29,7 @@ class EventStatus(models.TextChoices):
 
 class Event(models.Model):
     title = models.CharField('tytuł', max_length=140)  # "Urodziny Zosi · 6 lat"
-    kind = models.CharField(max_length=20, choices=EventKind.choices, default=EventKind.BIRTHDAY)
+    kind = models.CharField('rodzaj', max_length=20, default='birthday')  # id ze słownika branży (config/branza.py)
     organizer = models.ForeignKey('organizers.Organizer', on_delete=models.PROTECT, related_name='events')
     start = models.DateTimeField('start')
     end = models.DateTimeField('koniec')
@@ -69,6 +60,11 @@ class Event(models.Model):
         constraints = [
             models.CheckConstraint(condition=models.Q(end__gt=models.F('start')), name='wydarzenie_koniec_po_starcie'),
         ]
+
+    @property
+    def kind_label(self):
+        from config.branza import rodzaj_nazwa
+        return rodzaj_nazwa(self.kind)
 
     def __str__(self):
         return self.title
