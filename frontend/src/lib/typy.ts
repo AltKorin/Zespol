@@ -9,3 +9,9 @@ export type Wspolne = {
   komunikaty: Komunikat[];
   [klucz: string]: unknown;
 };
+export type Ton = "alarm" | "uwaga" | "ok" | "info" | "szary";
+export type Wydarzenie = {
+  id: number; tytul: string; rodzaj: string; miasto: string; start: string; koniec: string;
+  status: string; status_nazwa: string; ton: Ton; bez_obsady: boolean; organizator: string;
+  obsada: { nazwa: string; kolor: string | null }[]; obsadzone: number; wymagane: number;
+};

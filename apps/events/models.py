@@ -75,6 +75,10 @@ class Event(models.Model):
 
     @property
     def is_unstaffed(self):
+        """Brak pełnej obsady liczy się tylko dla wydarzeń, które jeszcze trwają albo są przed nami —
+        minione, odwołane i rozliczone nie świecą alarmem (demo pokazywało stare wydarzenia na czerwono)."""
+        if self.status in (EventStatus.DONE, EventStatus.SETTLED, EventStatus.CANCELLED) or self.end <= timezone.now():
+            return False
         return self.staffed_count < self.required_animators
 
     @property

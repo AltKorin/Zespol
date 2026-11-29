@@ -75,6 +75,7 @@ INSTALLED_APPS = [
     'apps.billing',
     'apps.ops',
     'apps.mobile',
+    'apps.panel',
 
     'simple_history',
 ]

@@ -9,7 +9,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from apps.accounts.models import AnimatorProfile, Role, User
-from apps.billing.models import Invoice, InvoiceStatus, Payout, PayoutStatus
+from apps.billing.models import Invoice, InvoiceStatus, Payout
 from apps.comms.models import ActivityLog
 from apps.events import services as event_services
 from apps.events.models import Assignment, AssignmentStatus, Event, EventReport
@@ -147,7 +147,7 @@ class Command(BaseCommand):
     def _make_events(self, organizers, skills):
         events = []
         now = timezone.now()
-        start_window = now - timedelta(days=10)
+        now - timedelta(days=10)
         for i in range(28):
             day_offset = random.randint(-10, 18)
             day = (now + timedelta(days=day_offset)).date()
@@ -203,14 +203,14 @@ class Command(BaseCommand):
             event_services.recompute_status(event)
 
     def _make_reports_and_invoices(self, events):
-        now = timezone.now()
+        timezone.now()
         for event in events:
             event.refresh_from_db()
             if event.status not in ('done', 'settled'):
                 continue
             due_at = event.end + timedelta(hours=24)
             submitted = random.random() < 0.7
-            report = EventReport.objects.create(
+            EventReport.objects.create(
                 event=event, due_at=due_at,
                 submitted_at=due_at - timedelta(hours=3) if submitted else None,
                 kids_actual=event.kids_count, went_well='Dzieci bawiły się świetnie, animacja przedłużona.' if submitted else '',

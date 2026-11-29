@@ -1,13 +1,12 @@
-import { router } from "@inertiajs/react";
+import { Link, router } from "@inertiajs/react";
 import { useEffect } from "react";
 import Layout from "@/components/Layout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Etykieta, Obsada } from "@/components/Etykieta";
+import { godz, wzgledny, zl } from "@/lib/format";
+import type { Wydarzenie } from "@/lib/typy";
 import { cn } from "@/lib/utils";
 
-type Wydarzenie = {
-  id: number; tytul: string; rodzaj: string; miasto: string; start: string; koniec: string;
-  status: string; status_nazwa: string; bez_obsady: boolean; organizator: string; obsada: string[];
-};
 type Sprawa = { kind: "alarm" | "warning"; title: string; meta: string; action_url: string };
 type Kpi = {
   events_today: number; events_in_progress: number; events_evening: number; unstaffed_count: number;
@@ -15,16 +14,6 @@ type Kpi = {
   overdue_invoices_count: number;
 };
 type Wpis = { kto: string; inicjaly: string; co: string; kiedy: string };
-
-const godz = (iso: string) => new Date(iso).toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
-const zl = new Intl.NumberFormat("pl-PL", { style: "currency", currency: "PLN", maximumFractionDigits: 0 });
-const temu = new Intl.RelativeTimeFormat("pl-PL", { numeric: "auto" });
-function wzgledny(iso: string) {
-  const min = Math.round((new Date(iso).getTime() - Date.now()) / 60000);
-  if (Math.abs(min) < 60) return temu.format(min, "minute");
-  if (Math.abs(min) < 60 * 24) return temu.format(Math.round(min / 60), "hour");
-  return temu.format(Math.round(min / 1440), "day");
-}
 
 function Kafel({ etykieta, wartosc, opis, ton }: { etykieta: string; wartosc: string | number; opis: string; ton?: "alarm" | "uwaga" }) {
   return (
@@ -55,7 +44,7 @@ export default function Pulpit({ dzis, kpi, sprawy, aktywnosc }: { dzis: Wydarze
           opis={kpi.next_gap ? `najbliższe ${wzgledny(kpi.next_gap)}` : "—"} />
         <Kafel etykieta="Bez potwierdzenia zespołu" wartosc={kpi.unconfirmed_teams.length} ton={kpi.unconfirmed_teams.length ? "uwaga" : undefined}
           opis={kpi.unconfirmed_teams.join(", ") || "—"} />
-        <Kafel etykieta="Do rozliczenia" wartosc={zl.format(kpi.to_invoice_amount)}
+        <Kafel etykieta="Do rozliczenia" wartosc={zl(kpi.to_invoice_amount)}
           opis={`${kpi.to_invoice_count} wydarzeń · ${kpi.overdue_invoices_count} faktur po terminie`} />
       </div>
 
@@ -71,15 +60,14 @@ export default function Pulpit({ dzis, kpi, sprawy, aktywnosc }: { dzis: Wydarze
                   <div className="text-muted-foreground">{godz(e.koniec)}</div>
                 </div>
                 <div className="min-w-0 flex-1">
-                  <a href={`/wydarzenia/${e.id}/`} className="font-semibold text-primary hover:underline">{e.tytul}</a>
+                  <Link href={`/wydarzenia/${e.id}/`} className="font-semibold text-primary hover:underline">{e.tytul}</Link>
                   <div className="text-sm text-muted-foreground">{e.rodzaj} · {e.miasto}</div>
                   <div className="mt-1 flex flex-wrap gap-1">
-                    {e.obsada.map((o) => <span key={o} className="rounded bg-secondary px-2 py-0.5 text-xs">{o}</span>)}
+                    <Obsada obsada={e.obsada} />
                     <span className="rounded border px-2 py-0.5 text-xs">{e.organizator}</span>
                   </div>
                 </div>
-                <span className={cn("h-fit shrink-0 rounded-full px-2 py-0.5 text-xs font-medium",
-                  e.bez_obsady ? "bg-destructive/10 text-destructive" : "bg-secondary")}>{e.status_nazwa}</span>
+                <Etykieta ton={e.ton}>{e.status_nazwa}</Etykieta>
               </li>
             ))}
           </ul>
@@ -99,7 +87,7 @@ export default function Pulpit({ dzis, kpi, sprawy, aktywnosc }: { dzis: Wydarze
                     <div className="font-medium">{s.title}</div>
                     <div className="text-sm text-muted-foreground">{s.meta}</div>
                   </div>
-                  <a href={s.action_url} className="text-sm font-semibold text-primary hover:underline">Otwórz</a>
+                  <Link href={s.action_url} className="text-sm font-semibold text-primary hover:underline">Otwórz</Link>
                 </li>
               ))}
             </ul>

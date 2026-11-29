@@ -33,7 +33,7 @@ class RuleTestCase(TestCase):
     def test_r1_never_confirmed_without_full_staffing(self):
         """Definition of done: wydarzenie bez pełnej obsady NIGDY nie ma statusu Potwierdzone."""
         event = self._make_event(required_animators=2)
-        assignment = Assignment.objects.create(
+        Assignment.objects.create(
             event=event, animator=self.animator, status=AssignmentStatus.ACCEPTED,
             respond_by=self.now + timedelta(hours=1),
         )

@@ -22,8 +22,11 @@ class SmokeTestCase(TestCase):
         client = Client()
         client.force_login(self.owner)
         for path in [
-            '/', '/kalendarz/', '/tablica/', '/tablica/os/', '/zespoly/', '/animatorzy/',
-            '/organizatorzy/', '/rozliczenia/faktury/', '/rozliczenia/wyplaty/',
+            '/', '/wydarzenia/', '/wydarzenia/?widok=bez_obsady', '/wydarzenia/?widok=minione',
+            '/wydarzenia/?widok=odwolane', '/wydarzenia/nowe/', '/kalendarz/', '/kalendarz/?rok=2026&miesiac=13',
+            '/tablica/', '/tablica/?dzien=zle', '/osoby/', '/osoby/nowy/', '/zespoly/', '/zespoly/nowy/',
+            '/organizatorzy/', '/organizatorzy/?q=hotel', '/umiejetnosci/', '/sprzet/',
+            '/rozliczenia/faktury/', '/rozliczenia/wyplaty/',
         ]:
             with self.subTest(path=path):
                 response = client.get(path)
@@ -48,6 +51,15 @@ class SmokeTestCase(TestCase):
         client.force_login(self.animator)
         response = client.get('/tablica/')
         self.assertEqual(response.status_code, 403)
+
+    def test_every_event_page_and_edit_form_return_200(self):
+        from apps.events.models import Event
+        client = Client()
+        client.force_login(self.owner)
+        for e in Event.objects.all()[:10]:
+            for path in (f'/wydarzenia/{e.pk}/', f'/wydarzenia/{e.pk}/zmien/', f'/wydarzenia/{e.pk}/usun/'):
+                with self.subTest(path=path):
+                    self.assertEqual(client.get(path).status_code, 200)
 
     def test_mobile_pages_return_200_for_animator(self):
         client = Client()

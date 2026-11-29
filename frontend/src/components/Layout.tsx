@@ -3,14 +3,17 @@ import type { ReactNode } from "react";
 import type { Wspolne } from "@/lib/typy";
 import { cn } from "@/lib/utils";
 
-// ekran: true = strona w React (Link Inertii), false = jeszcze szablon HTMX (zwykły link, pełne przeładowanie)
-const MENU = [
-  { href: "/", nazwa: "Pulpit", react: true },
-  { href: "/kalendarz/", nazwa: "Kalendarz", react: false },
-  { href: "/tablica/", nazwa: "Tablica przydziałów", react: false },
-  { href: "/zespoly/", nazwa: "Zespoły i animatorzy", react: false },
-  { href: "/organizatorzy/", nazwa: "Organizatorzy", react: false },
-  { href: "/rozliczenia/faktury/", nazwa: "Rozliczenia", react: false },
+const MENU = (wykonawcy: string) => [
+  { href: "/", nazwa: "Pulpit" },
+  { href: "/wydarzenia/", nazwa: "Wydarzenia" },
+  { href: "/kalendarz/", nazwa: "Kalendarz" },
+  { href: "/tablica/", nazwa: "Tablica" },
+  { href: "/osoby/", nazwa: wykonawcy.charAt(0).toUpperCase() + wykonawcy.slice(1) },
+  { href: "/zespoly/", nazwa: "Zespoły" },
+  { href: "/organizatorzy/", nazwa: "Organizatorzy" },
+  { href: "/rozliczenia/faktury/", nazwa: "Rozliczenia", aktywne: "/rozliczenia/" },
+  { href: "/umiejetnosci/", nazwa: "Umiejętności" },
+  { href: "/sprzet/", nazwa: "Sprzęt" },
 ];
 
 function xsrf() {
@@ -19,7 +22,7 @@ function xsrf() {
 
 export default function Layout({ children, tytul }: { children: ReactNode; tytul?: string }) {
   const { props, url } = usePage<Wspolne>();
-  const { marka, demo, uzytkownik, komunikaty } = props;
+  const { marka, demo, uzytkownik, komunikaty, branza } = props;
   const aktywny = (href: string) => (href === "/" ? url === "/" || url.startsWith("/?") : url.startsWith(href));
   const klasa = (href: string) =>
     cn("rounded-md px-3 py-1.5 text-sm font-medium hover:bg-accent",
@@ -35,9 +38,9 @@ export default function Layout({ children, tytul }: { children: ReactNode; tytul
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
           <Link href="/" className="text-lg font-bold text-primary">{marka}</Link>
           <nav className="flex flex-wrap gap-1" aria-label="Menu główne">
-            {MENU.map((m) => m.react
-              ? <Link key={m.href} href={m.href} className={klasa(m.href)}>{m.nazwa}</Link>
-              : <a key={m.href} href={m.href} className={klasa(m.href)}>{m.nazwa}</a>)}
+            {MENU(branza.wykonawca.wielu).map((m) => (
+              <Link key={m.href} href={m.href} className={klasa(m.aktywne ?? m.href)} aria-current={aktywny(m.aktywne ?? m.href) ? "page" : undefined}>{m.nazwa}</Link>
+            ))}
           </nav>
           {uzytkownik && (
             <form method="post" action="/wyloguj/" className="ml-auto flex items-center gap-3 text-sm text-muted-foreground">

@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 from django.conf import settings
-from django.db.models import Q, Sum
+from django.db.models import Sum
 from django.utils import timezone
 
 from apps.billing.models import Invoice, InvoiceStatus
@@ -114,6 +114,7 @@ def timeline_lanes(day):
     span = day_end - day_start
 
     def pct(dt):
+        dt = timezone.localtime(dt)  # godzina w Polsce, nie UTC (demo przesuwało bloki o 1–2 h)
         hour = dt.hour + dt.minute / 60
         return max(0, min(100, (hour - day_start) / span * 100))
 
@@ -143,7 +144,7 @@ def timeline_lanes(day):
     } for e in unstaffed]
 
     now = timezone.now()
-    now_pct = pct_str(pct(now)) if now.date() == day else None
+    now_pct = pct_str(pct(now)) if timezone.localdate() == day else None
 
     return {'lanes': lanes, 'unstaffed_blocks': unstaffed_blocks, 'now_pct': now_pct,
             'day_start': day_start, 'day_end': day_end}
