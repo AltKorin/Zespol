@@ -1,6 +1,7 @@
 import { router, useForm, usePage } from "@inertiajs/react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { SUDOMIE_HUB } from "@/lib/sudomie";
 import type { Wspolne } from "@/lib/typy";
 
 const POLE = "w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
@@ -49,7 +50,7 @@ export default function Logowanie({ blad, sso, demo_konta }: { blad: string; sso
           </form>
         </CardContent>
       </Card>
-      <p className="text-xs text-muted-foreground">Wykonanie: <a className="underline" href="https://sudomie.pl/" rel="noopener">sudomie</a> · oprogramowanie open source</p>
+      <p className="text-xs text-muted-foreground">Wykonanie: <a className="underline" href="https://sudomie.pl/" rel="noopener">sudomie</a> · <a className="underline" href="https://github.com/AltKorin/Zespol" rel="noopener">open source</a> · <a className="underline" href={SUDOMIE_HUB.url}>{SUDOMIE_HUB.pl}</a></p>
     </div>
   );
 }
