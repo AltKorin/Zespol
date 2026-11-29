@@ -1,5 +1,7 @@
 # Zespół
 
+[![CI](https://github.com/AltKorin/Zespol/actions/workflows/ci.yml/badge.svg)](https://github.com/AltKorin/Zespol/actions/workflows/ci.yml)
+
 Panel do prowadzenia zespołów zleceniowych — open source (MIT). Pierwsza branża: **animatorzy** (imprezy dla dzieci,
 animacje w hotelach i ośrodkach). Słownictwo i rodzaje zleceń w `data/branze.json`, więc ta sama aplikacja obsłuży
 też obsługę kelnerską albo sprzątanie (`BRANZA=kelnerzy|sprzatanie`).
