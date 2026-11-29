@@ -38,7 +38,7 @@ export default function Layout({ children, tytul }: { children: ReactNode; tytul
     <div className="min-h-screen">
       {demo && (
         <div className="bg-akcent px-4 py-2 text-center text-sm font-medium text-[#2a1208]">
-          Wersja demonstracyjna: dane przykładowe
+          Wersja demonstracyjna: dane przykładowe, wracają do stanu początkowego co godzinę. Zmieniaj śmiało.
         </div>
       )}
       <header className="border-b bg-card">

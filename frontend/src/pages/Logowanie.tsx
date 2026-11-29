@@ -1,11 +1,11 @@
-import { useForm, usePage } from "@inertiajs/react";
+import { router, useForm, usePage } from "@inertiajs/react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import type { Wspolne } from "@/lib/typy";
 
 const POLE = "w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
-export default function Logowanie({ blad, sso }: { blad: string; sso: { nazwa: string } | null }) {
+export default function Logowanie({ blad, sso, demo_konta }: { blad: string; sso: { nazwa: string } | null; demo_konta: string[] }) {
   const { marka, komunikaty, demo } = usePage<Wspolne>().props;
   const form = useForm({ login: "", haslo: "" });
   return (
@@ -16,7 +16,16 @@ export default function Logowanie({ blad, sso }: { blad: string; sso: { nazwa: s
             <h1 className="text-2xl font-bold text-primary">{marka}</h1>
             <p className="text-sm text-muted-foreground">Zaloguj się do panelu albo do swoich zleceń w telefonie.</p>
           </div>
-          {demo && <p className="rounded-md bg-akcent/15 p-3 text-sm">Wersja demonstracyjna: dane przykładowe.</p>}
+          {demo && demo_konta.length > 0 && (
+            <div className="space-y-2 rounded-md bg-akcent/15 p-3 text-sm">
+              <p><b>Wypróbuj bez rejestracji.</b> Dane są przykładowe i wracają do stanu początkowego co godzinę.</p>
+              <div className="grid gap-2">
+                {demo_konta.map((k) => (
+                  <Button key={k} type="button" onClick={() => router.post(`/demo/${k}/`)}>{k === "animator" ? "Wejdź jako animator — telefon" : "Wejdź jako koordynator — panel"}</Button>
+                ))}
+              </div>
+            </div>
+          )}
           {komunikaty.map((k, i) => <p key={i} role="status" className="rounded-md bg-secondary p-3 text-sm">{k.tekst}</p>)}
           {sso && (
             <>

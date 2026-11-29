@@ -63,14 +63,35 @@ class Command(BaseCommand):
         self._make_reports_and_invoices(events)
         self._make_payouts()
         self._make_activity(coordinator)
+        self._make_extras(events)
 
         self.stdout.write(self.style.SUCCESS(
             f'Zasiano: {len(teams)} zespołów, {len(animators)} animatorów, '
             f'{len(organizers)} organizatorów, {len(events)} wydarzeń.'
         ))
 
+    def _make_extras(self, events):
+        """Sprzęt i przykładowe zapytania ze strony — żeby te ekrany w demo nie były puste."""
+        from apps.events.models import Equipment, EquipmentBooking
+        from apps.zapytania.models import Zapytanie
+        sprzet = [Equipment.objects.create(name=n, total_qty=q) for n, q in
+                  [('Łuki do archery tag', 12), ('Maski ochronne', 12), ('Farby do twarzy', 6), ('Nagłośnienie', 2)]]
+        for e in events[:6]:
+            EquipmentBooking.objects.create(event=e, equipment=random.choice(sprzet), qty=random.randint(1, 4))
+        dzis = timezone.localdate()
+        Zapytanie.objects.create(klucz='demo-1', zrodlo='zapytanie-animacje', imie='Agnieszka Wrona',
+                                 email='recepcja@hotel-przyklad.pl', telefon='600 100 200', obiekt='Hotel Nad Jeziorem',
+                                 miejscowosc='Chmielno', termin=dzis + timedelta(days=24), uczestnicy=35,
+                                 atrakcje=['Animacje dla dzieci', 'Ognisko i wieczór tematyczny'],
+                                 wiadomosc='Grupa rodzinna na weekend, dzieci 4–10 lat.')
+        Zapytanie.objects.create(klucz='demo-2', zrodlo='zapytanie-animacje', imie='Tomasz Lis', email='tomasz@firma-przyklad.pl',
+                                 obiekt='Firma Przykład', miejscowosc='Gdańsk', termin=dzis + timedelta(days=40), uczestnicy=60,
+                                 atrakcje=['Archery tag dla dorosłych'], wiadomosc='Integracja firmowa, popołudnie.')
+
     def _flush(self):
-        for model in [ActivityLog, Payout, Invoice, EventReport, Assignment, Event, Organizer,
+        from apps.events.models import Equipment
+        from apps.zapytania.models import Zapytanie
+        for model in [ActivityLog, Zapytanie, Payout, Invoice, EventReport, Assignment, Event, Equipment, Organizer,
                       TeamMembership, Team, Skill, AnimatorProfile]:
             model.objects.all().delete()
         User.objects.exclude(is_superuser=True).delete()

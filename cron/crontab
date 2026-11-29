@@ -7,3 +7,5 @@
 5-59/15 * * * * cd /app && /usr/local/bin/python manage.py recompute_statuses >> /proc/1/fd/1 2>&1
 # Wypłaty za miesiąc poprzedni — 1. dnia miesiąca w nocy.
 0 2 1 * * cd /app && /usr/local/bin/python manage.py generate_payouts >> /proc/1/fd/1 2>&1
+# Instalacja demo (DEMO=True): dane przykładowe od nowa co godzinę. Przy DEMO=False komenda nic nie robi.
+17 * * * * cd /app && /usr/local/bin/python manage.py odswiez_demo >> /proc/1/fd/1 2>&1
