@@ -43,7 +43,7 @@ const Pusto = () => <p className="px-4 py-3 text-sm text-muted-foreground">Nic t
 export default function Pulpit({ dzis, kpi, sprawy, aktywnosc }: { dzis: Wydarzenie[]; kpi: Kpi; sprawy: Sprawa[]; aktywnosc: Wpis[] }) {
   // „Wymaga Twojego ruchu” odświeża się samo co 30 s (tylko ten fragment danych)
   useEffect(() => {
-    const t = setInterval(() => router.reload({ only: ["sprawy"] }), 30_000);
+    const t = setInterval(() => { if (!document.hidden) router.reload({ only: ["sprawy"] }); }, 30_000); // schowana karta nie odpytuje serwera
     return () => clearInterval(t);
   }, []);
 
