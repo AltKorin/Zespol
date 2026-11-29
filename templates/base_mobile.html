@@ -7,7 +7,7 @@
 {% if DEMO %}<meta name="robots" content="noindex, nofollow">{% endif %}
 <link rel="stylesheet" href="{% static 'tokens.css' %}">
 <script src="{% static 'vendor/htmx-2.0.4.min.js' %}"></script>
-<script>document.addEventListener('htmx:configRequest', function (e) { e.detail.headers['X-CSRFToken'] = '{{ csrf_token }}'; });</script>
+<script>document.addEventListener('htmx:configRequest', function (e) { e.detail.headers['X-XSRF-TOKEN'] = '{{ csrf_token }}'; });</script>
 </head>
 <body>
 {% if DEMO %}<div class="demo-banner">Wersja demonstracyjna</div>{% endif %}

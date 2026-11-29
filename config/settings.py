@@ -61,6 +61,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'django.contrib.humanize',
     'django.contrib.postgres',
+    'django_vite',
+    'inertia',
 
     'apps.accounts',
     'apps.teams',
@@ -85,6 +87,8 @@ MIDDLEWARE = [
     # Po AuthenticationMiddleware — bez tego history_user jest zawsze None.
     'simple_history.middleware.HistoryRequestMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
+    'inertia.middleware.InertiaMiddleware',
+    'config.middleware.WspolneDaneMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
 ]
 
@@ -108,6 +112,19 @@ TEMPLATES = [
 ]
 
 WSGI_APPLICATION = 'config.wsgi.application'
+
+# ── Inertia + Vite (ekrany w React; stare ekrany HTMX działają obok, migracja ekran po ekranie) ──
+INERTIA_LAYOUT = 'panel.html'  # nie 'inertia.html': przesłoniłby szablon pakietu (pusty ekran)
+DJANGO_VITE = {'default': {
+    'dev_mode': os.environ.get('VITE_DEV', '1' if DEBUG else '0') == '1',
+    'dev_server_port': 5173,
+    'manifest_path': BASE_DIR / 'frontend' / 'dist' / 'manifest.json',
+}}
+# axios w Inertii wysyła token z ciasteczka XSRF-TOKEN w nagłówku X-XSRF-TOKEN (HTMX w base*.html też)
+CSRF_COOKIE_NAME = 'XSRF-TOKEN'
+CSRF_HEADER_NAME = 'HTTP_X_XSRF_TOKEN'
+# własna nazwa: inne produkty sudomie na tej samej domenie nie nadpiszą sesji
+SESSION_COOKIE_NAME = 'zespol_sesja'
 
 # PostgreSQL — jak w Agencja Kelnerska Kaszuby: R4 (kolizje terminów animatora)
 # wymaga ExclusionConstraint na tstzrange (rozszerzenie btree_gist), którego
@@ -138,7 +155,7 @@ USE_TZ = True
 STATIC_URL = '/static/'
 STATIC_ROOT = BASE_DIR / 'public' / 'static'
 _EXTRA_STATIC = BASE_DIR / 'static'
-STATICFILES_DIRS = [_EXTRA_STATIC] if _EXTRA_STATIC.exists() else []
+STATICFILES_DIRS = [p for p in (_EXTRA_STATIC, BASE_DIR / 'frontend' / 'dist') if p.exists()]
 
 # Nazwy plików statycznych z hashem treści — nginx serwuje /static/ z
 # `Cache-Control: immutable`, więc nowa treść musi mieć nowy adres.

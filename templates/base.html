@@ -10,7 +10,7 @@
 <script defer src="{% static 'vendor/alpinejs-3.14.8.min.js' %}"></script>
 <script>
 document.addEventListener('htmx:configRequest', function (evt) {
-  evt.detail.headers['X-CSRFToken'] = '{{ csrf_token }}';
+  evt.detail.headers['X-XSRF-TOKEN'] = '{{ csrf_token }}';
 });
 </script>
 {% block extra_head %}{% endblock %}

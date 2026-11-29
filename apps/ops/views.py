@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from inertia import render as inertia_render
 
 from apps.accounts.models import Role
 from apps.events import services as event_services
@@ -22,13 +23,39 @@ def dashboard(request):
         return redirect('mobile:my_shifts')
 
     today = timezone.localdate()
-    context = {
-        'today_events': queries.today_events(today),
-        'kpi': queries.kpi_tiles(today),
-        'attention': queries.attention_items(),
-        'activity': queries.recent_activity(),
+    kpi = queries.kpi_tiles(today)
+    return inertia_render(request, 'Pulpit', {
+        'dzis': [_wydarzenie(e) for e in queries.today_events(today)],
+        'kpi': {**kpi,
+                'next_gap': kpi['next_gap'].isoformat() if kpi['next_gap'] else None,
+                'to_invoice_amount': float(kpi['to_invoice_amount'])},
+        'sprawy': lambda: [{**i, 'urgency': i['urgency'].isoformat()} for i in queries.attention_items()],
+        'aktywnosc': [{
+            'kto': (a.actor.display_name or a.actor.username) if a.actor else '—',
+            'inicjaly': a.actor.initials if a.actor else '—',
+            'co': f'{CZYNNOSCI.get(a.verb, a.verb)} {a.target_repr}',
+            'kiedy': a.created_at.isoformat(),
+        } for a in queries.recent_activity()],
+    })
+
+
+# ActivityLog.verb → zdanie na pulpicie (kod w bazie zostaje po angielsku)
+CZYNNOSCI = {
+    'confirmed': 'potwierdza', 'declined': 'odrzuca', 'checked_in': 'melduje się:',
+    'note_added': 'dodaje notatkę:', 'reminded': 'przypomnienie:', 'escalated': 'eskalacja:',
+}
+
+
+def _wydarzenie(e):
+    """Wiersz wydarzenia na pulpicie i w listach React."""
+    return {
+        'id': e.pk, 'tytul': e.title, 'rodzaj': e.get_kind_display(), 'miasto': e.city,
+        'start': e.start.isoformat(), 'koniec': e.end.isoformat(),
+        'status': e.status, 'status_nazwa': e.get_status_display(),
+        'bez_obsady': e.is_unstaffed, 'organizator': str(e.organizer),
+        'obsada': [str(a.team or a.animator) for a in e.assignments.all()
+                   if a.status not in ('cancelled', 'declined')],
     }
-    return render(request, 'ops/dashboard.html', context)
 
 
 @login_required

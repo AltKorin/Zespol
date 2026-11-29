@@ -1,0 +1,58 @@
+@import "tailwindcss";
+
+/* Motyw shadcn — Słownik Kolorów nr 193 (s. 124): Light Porcelain Green · Naples Yellow · Grenadine Pink,
+   te same wartości co animacje.sudomie.pl (sudomie.pl/docs/serwisy-kolory.md), rozjaśnione pod panel do pracy. */
+:root {
+  --radius: 0.5rem;
+  --background: #fbf7ea;
+  --foreground: #12403f;
+  --card: #fffdf6;
+  --card-foreground: #12403f;
+  --popover: #fffdf6;
+  --popover-foreground: #12403f;
+  --primary: #17635f;
+  --primary-foreground: #fffdf6;
+  --secondary: #f3ead0;
+  --secondary-foreground: #12403f;
+  --muted: #f3ead0;
+  --muted-foreground: #4c6563;
+  --accent: #f3ead0;
+  --accent-foreground: #17635f;
+  --destructive: #b42318;
+  --border: #e8ddb5;
+  --input: #d9cb97;
+  --ring: #17635f;
+  --brand-akcent: #e2603a;
+  --ostrzezenie: #a8630f;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-akcent: var(--brand-akcent);
+  --color-ostrzezenie: var(--ostrzezenie);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+}
+
+@layer base {
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground antialiased; font-family: system-ui, "Segoe UI", sans-serif; }
+}
