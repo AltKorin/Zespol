@@ -17,3 +17,4 @@ static/dist/
 !.env.example
 deploy/cloudflared*/
 deploy/backups/
+deploy/lxc-zespol.sh
