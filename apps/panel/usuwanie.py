@@ -12,6 +12,7 @@ from apps.accounts.models import User
 from apps.events.models import Equipment, Event, EventStatus
 from apps.organizers.models import Organizer, OrganizerStatus
 from apps.teams.models import Skill, Team
+from apps.zapytania.models import Zapytanie
 
 
 class Zablokowane(Exception):
@@ -64,7 +65,13 @@ def _sprzet(q):
     return True, 'Sprzęt zniknie z listy.', None
 
 
-REGULY = {Event: _wydarzenie, Organizer: _organizator, Team: _zespol, User: _osoba, Skill: _umiejetnosc, Equipment: _sprzet}
+def _zapytanie(z):
+    if z.wydarzenie_id:
+        return True, 'Zapytanie zniknie z listy; wydarzenie utworzone z niego zostaje.', None
+    return True, 'Zapytanie zniknie z listy. Jeśli klient jeszcze czeka na odpowiedź, lepiej je odrzucić.', None
+
+
+REGULY = {Zapytanie: _zapytanie, Event: _wydarzenie, Organizer: _organizator, Team: _zespol, User: _osoba, Skill: _umiejetnosc, Equipment: _sprzet}
 
 ZAMIAST = {  # akcja zastępcza: (etykieta przycisku, funkcja)
     'odwolaj': ('Odwołaj wydarzenie', lambda e: Event.objects.filter(pk=e.pk).update(status=EventStatus.CANCELLED)),

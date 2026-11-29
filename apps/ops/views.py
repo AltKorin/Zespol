@@ -15,6 +15,12 @@ CZYNNOSCI = {
 }
 
 
+def _zapytania():
+    from apps.zapytania.models import StatusZapytania, Zapytanie
+    return [{'id': z.pk, 'kto': z.obiekt or z.imie, 'termin': z.termin.isoformat() if z.termin else None,
+             'atrakcje': ', '.join(z.atrakcje)} for z in Zapytanie.objects.filter(status=StatusZapytania.NOWE)[:5]]
+
+
 @login_required
 def dashboard(request):
     if request.user.role == Role.ANIMATOR:
@@ -26,6 +32,7 @@ def dashboard(request):
     kpi = queries.kpi_tiles(today)
     return render(request, 'Pulpit', {
         'dzis': [wydarzenie_wiersz(e) for e in queries.today_events(today)],
+        'nowe_zapytania_lista': lambda: _zapytania(),
         'kpi': {**kpi,
                 'next_gap': kpi['next_gap'].isoformat() if kpi['next_gap'] else None,
                 'to_invoice_amount': float(kpi['to_invoice_amount'])},

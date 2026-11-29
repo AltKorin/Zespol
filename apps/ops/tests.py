@@ -26,7 +26,7 @@ class SmokeTestCase(TestCase):
             '/wydarzenia/?widok=odwolane', '/wydarzenia/nowe/', '/kalendarz/', '/kalendarz/?rok=2026&miesiac=13',
             '/tablica/', '/tablica/?dzien=zle', '/osoby/', '/osoby/nowy/', '/zespoly/', '/zespoly/nowy/',
             '/organizatorzy/', '/organizatorzy/?q=hotel', '/umiejetnosci/', '/sprzet/',
-            '/rozliczenia/faktury/', '/rozliczenia/wyplaty/',
+            '/rozliczenia/faktury/', '/rozliczenia/wyplaty/', '/zapytania/', '/zapytania/?widok=zamkniete',
         ]:
             with self.subTest(path=path):
                 response = client.get(path)

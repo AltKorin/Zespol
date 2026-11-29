@@ -7,6 +7,7 @@ export type Wspolne = {
   demo: boolean;
   uzytkownik: { nazwa: string; rola: string } | null;
   komunikaty: Komunikat[];
+  nowe_zapytania: number;
   [klucz: string]: unknown;
 };
 export type Ton = "alarm" | "uwaga" | "ok" | "info" | "szary";

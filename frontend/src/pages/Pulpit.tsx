@@ -29,7 +29,9 @@ function Kafel({ etykieta, wartosc, opis, ton }: { etykieta: string; wartosc: st
 
 const Pusto = () => <p className="px-4 py-3 text-sm text-muted-foreground">Nic tutaj</p>;
 
-export default function Pulpit({ dzis, kpi, sprawy, aktywnosc }: { dzis: Wydarzenie[]; kpi: Kpi; sprawy: Sprawa[]; aktywnosc: Wpis[] }) {
+type NoweZap = { id: number; kto: string; termin: string | null; atrakcje: string };
+
+export default function Pulpit({ dzis, kpi, sprawy, aktywnosc, nowe_zapytania_lista }: { dzis: Wydarzenie[]; kpi: Kpi; sprawy: Sprawa[]; aktywnosc: Wpis[]; nowe_zapytania_lista: NoweZap[] }) {
   // „Wymaga Twojego ruchu” odświeża się samo co 30 s (tylko ten fragment danych)
   useEffect(() => {
     const t = setInterval(() => { if (!document.hidden) router.reload({ only: ["sprawy"] }); }, 30_000); // schowana karta nie odpytuje serwera
@@ -38,6 +40,14 @@ export default function Pulpit({ dzis, kpi, sprawy, aktywnosc }: { dzis: Wydarze
 
   return (
     <Layout tytul="Pulpit">
+      {nowe_zapytania_lista.length > 0 && (
+        <Link href="/zapytania/" className="mb-4 block rounded-lg border-2 border-akcent/70 bg-card p-4 hover:bg-accent">
+          <div className="font-semibold text-primary">Nowe zapytania ze strony: {nowe_zapytania_lista.length}</div>
+          <ul className="mt-1 text-sm text-muted-foreground">
+            {nowe_zapytania_lista.map((z) => <li key={z.id}>{z.kto}{z.termin && ` · ${new Date(z.termin).toLocaleDateString("pl-PL")}`}{z.atrakcje && ` · ${z.atrakcje}`}</li>)}
+          </ul>
+        </Link>
+      )}
       <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Kafel etykieta="Wydarzenia dziś" wartosc={kpi.events_today} opis={`${kpi.events_in_progress} w toku · ${kpi.events_evening} wieczorne`} />
         <Kafel etykieta="Bez obsady" wartosc={kpi.unstaffed_count} ton={kpi.unstaffed_count ? "alarm" : undefined}

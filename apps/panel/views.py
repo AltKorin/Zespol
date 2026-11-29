@@ -240,17 +240,23 @@ def wydarzenia(request):
 
 @staff_required
 def wydarzenie_dodaj(request):
-    form = EventForm(dane(request) if request.method == 'POST' else None,
-                     initial={'organizer': request.GET.get('organizator')} if request.method == 'GET' else None)
+    from apps.zapytania.models import StatusZapytania, Zapytanie
+    from apps.zapytania.services import podpowiedz_wydarzenia
+    zap = Zapytanie.objects.filter(pk=request.GET.get('zapytanie')).first() if request.GET.get('zapytanie', '').isdigit() else None
+    poczatek = podpowiedz_wydarzenia(zap) if zap else {'organizer': request.GET.get('organizator')}
+    form = EventForm(dane(request) if request.method == 'POST' else None, initial=poczatek)
     if request.method == 'POST' and form.is_valid():
         e = form.save(commit=False)
         e.created_by = request.user
         e.save()
         form.save_m2m()
         event_services.recompute_status(e)
+        if zap:
+            zap.wydarzenie, zap.status = e, StatusZapytania.WYDARZENIE
+            zap.save(update_fields=['wydarzenie', 'status'])
         messages.success(request, 'Dodano wydarzenie — teraz zaproponuj obsadę.')
         return redirect(f'/wydarzenia/{e.pk}/')
-    return _formularz(request, 'Nowe wydarzenie', form, '/wydarzenia/')
+    return _formularz(request, 'Nowe wydarzenie z zapytania' if zap else 'Nowe wydarzenie', form, '/zapytania/' if zap else '/wydarzenia/')
 
 
 @staff_required

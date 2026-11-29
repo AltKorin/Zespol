@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 
 const MENU = (wykonawcy: string) => [
   { href: "/", nazwa: "Pulpit" },
+  { href: "/zapytania/", nazwa: "Zapytania" },
   { href: "/wydarzenia/", nazwa: "Wydarzenia" },
   { href: "/kalendarz/", nazwa: "Kalendarz" },
   { href: "/tablica/", nazwa: "Tablica" },
@@ -27,7 +28,7 @@ function xsrf() {
 
 export default function Layout({ children, tytul }: { children: ReactNode; tytul?: string }) {
   const { props, url } = usePage<Wspolne>();
-  const { marka, demo, uzytkownik, komunikaty, branza } = props;
+  const { marka, demo, uzytkownik, komunikaty, branza, nowe_zapytania } = props;
   const aktywny = (href: string) => (href === "/" || href === "/moje/" ? url.split("?")[0] === href || (href === "/moje/" && url.startsWith("/moje/zlecenia")) : url.startsWith(href));
   const menu = uzytkownik?.rola === "animator" ? MENU_TELEFON : MENU(branza.wykonawca.wielu);
   const klasa = (href: string) =>
@@ -45,7 +46,9 @@ export default function Layout({ children, tytul }: { children: ReactNode; tytul
           <Link href={uzytkownik?.rola === "animator" ? "/moje/" : "/"} className="text-lg font-bold text-primary">{marka}</Link>
           <nav className="flex flex-wrap gap-1" aria-label="Menu główne">
             {menu.map((m) => (
-              <Link key={m.href} href={m.href} className={klasa(m.aktywne ?? m.href)} aria-current={aktywny(m.aktywne ?? m.href) ? "page" : undefined}>{m.nazwa}</Link>
+              <Link key={m.href} href={m.href} className={klasa(m.aktywne ?? m.href)} aria-current={aktywny(m.aktywne ?? m.href) ? "page" : undefined}>
+                {m.nazwa}{m.href === "/zapytania/" && nowe_zapytania > 0 && <span className="ml-1.5 rounded-full bg-akcent px-1.5 text-xs font-bold text-[#2a1208]" aria-label={`${nowe_zapytania} nowych`}>{nowe_zapytania}</span>}
+              </Link>
             ))}
           </nav>
           {uzytkownik && (

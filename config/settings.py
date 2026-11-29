@@ -35,6 +35,10 @@ CSRF_TRUSTED_ORIGINS = [o for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').sp
 # w `base.html` (patrz `{% if demo %}` tam), nie tylko przez robots.txt.
 DEMO = os.environ.get('DEMO', 'False') == 'True'
 
+# ── Zapytania ze strony (chat_proxy sudomie.pl → POST /api/zapytania/) ──
+# Pusty = endpointu nie ma (flaga). Ten sam token w chat_proxy jako ZESPOL_API_TOKEN.
+ZAPYTANIA_TOKEN = os.environ.get('ZAPYTANIA_TOKEN', '')
+
 # ── Poczta ────────────────────────────────────────────────────────────────────
 # Bez EMAIL_HOST maile lądują w konsoli — bezpieczne na demo, do nikogo nie dzwoni.
 EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
@@ -76,6 +80,7 @@ INSTALLED_APPS = [
     'apps.ops',
     'apps.mobile',
     'apps.panel',
+    'apps.zapytania',
 
     'simple_history',
 ]

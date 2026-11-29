@@ -57,7 +57,7 @@ export default function Formularz({ tytul, pola, wroc, usun_url, bledy_ogolne }:
   const [wysylam, setWysylam] = useState(false);
   const wyslij = (e: FormEvent) => {
     e.preventDefault();
-    router.post(window.location.pathname, dane, { onStart: () => setWysylam(true), onFinish: () => setWysylam(false) });
+    router.post(window.location.pathname + window.location.search, dane, { onStart: () => setWysylam(true), onFinish: () => setWysylam(false) });
   };
   return (
     <Layout tytul={tytul}>
