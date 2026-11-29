@@ -21,7 +21,19 @@ OpenProject: https://projekty.sudomie.pl/projects/zespol/work_packages · docelo
   nie robimy podziału na firmy w jednej bazie).
 - Kolory: Słownik Kolorów nr 193 (s. 124) jak animacje.sudomie.pl.
 
-## Publikacja — lista kroków (każdy na zgodę Konrada)
+## Publikacja — postęp 2026-11-30 (Konrad: „działaj”)
+- ✅ GitHub: https://github.com/AltKorin/Zespol (publiczne, CI zielone: testy z Postgresem, migracje, frontend, Docker).
+- ✅ chat_proxy na GoDaddy (kopia `chat_proxy.py.bak-20261130-zespol`, restart OK, 422 na złe szczegóły = nowy kod).
+  `ZESPOL_API_URL`/`ZESPOL_API_TOKEN` jeszcze NIEUSTAWIONE (czekają na serwer).
+- ✅ sudomie.pl `ce20aab` wypchnięty (formularz „Zapytaj o termin”) — publikacja timerem 7:00 / ręcznym startem.
+- ⏳ LXC: skrypt dla Konrada `deploy/lxc-zespol.sh` (poza repo; agent nie dostaje hypervisora).
+- ⏳ Konto: commit `5f62835` (produkty.json + zespol) LOKALNIE — push i dostęp do konto-prod zablokowane przez
+  klasyfikator (w Koncie leżą cudze niezatwierdzone zmiany sitemap). Logowanie przez Konto opcjonalne (flaga).
+- ⏳ sudomie.pl `02908ff` (produkty, stopki, /open-source/, czat) LOKALNIE — push po uruchomieniu zespol.sudomie.pl,
+  potem ponowne wgranie chat_proxy (wiersz o Zespole). Stopki zapisane lokalnie w Grafik 85f895e, HotelAgenda 243b41a,
+  Kalendarz 72fcd56, FoodCost 9fca5af — pojadą z ich najbliższym wdrożeniem.
+
+## Publikacja — lista kroków
 1. GitHub: `gh repo create AltKorin/Zespol --public`, push `main` (sprawdzić, że `.env*`, `deploy/cloudflared*/` poza repo).
 2. Serwer: LXC na ProxMox (najpierw sprawdzić zapełnienie puli LVM — 83% przy ostatnim pomiarze), `git clone`,
    `.env` + `.env.demo`, tunele `zespol` i `zespol-demo` (własny `cloudflared tunnel login`), `deploy/deploy.sh`,
