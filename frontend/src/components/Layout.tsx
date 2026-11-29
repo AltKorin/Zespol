@@ -15,6 +15,11 @@ const MENU = (wykonawcy: string) => [
   { href: "/umiejetnosci/", nazwa: "Umiejętności" },
   { href: "/sprzet/", nazwa: "Sprzęt" },
 ];
+const MENU_TELEFON = [
+  { href: "/moje/", nazwa: "Zlecenia", aktywne: undefined as string | undefined },
+  { href: "/moje/zespol/", nazwa: "Zespół", aktywne: undefined },
+  { href: "/moje/dostepnosc/", nazwa: "Dostępność", aktywne: undefined },
+];
 
 function xsrf() {
   return decodeURIComponent(document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/)?.[1] ?? "");
@@ -23,7 +28,8 @@ function xsrf() {
 export default function Layout({ children, tytul }: { children: ReactNode; tytul?: string }) {
   const { props, url } = usePage<Wspolne>();
   const { marka, demo, uzytkownik, komunikaty, branza } = props;
-  const aktywny = (href: string) => (href === "/" ? url === "/" || url.startsWith("/?") : url.startsWith(href));
+  const aktywny = (href: string) => (href === "/" || href === "/moje/" ? url.split("?")[0] === href || (href === "/moje/" && url.startsWith("/moje/zlecenia")) : url.startsWith(href));
+  const menu = uzytkownik?.rola === "animator" ? MENU_TELEFON : MENU(branza.wykonawca.wielu);
   const klasa = (href: string) =>
     cn("rounded-md px-3 py-1.5 text-sm font-medium hover:bg-accent",
       aktywny(href) ? "bg-primary text-primary-foreground hover:bg-primary" : "text-foreground");
@@ -36,9 +42,9 @@ export default function Layout({ children, tytul }: { children: ReactNode; tytul
       )}
       <header className="border-b bg-card">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-          <Link href="/" className="text-lg font-bold text-primary">{marka}</Link>
+          <Link href={uzytkownik?.rola === "animator" ? "/moje/" : "/"} className="text-lg font-bold text-primary">{marka}</Link>
           <nav className="flex flex-wrap gap-1" aria-label="Menu główne">
-            {MENU(branza.wykonawca.wielu).map((m) => (
+            {menu.map((m) => (
               <Link key={m.href} href={m.href} className={klasa(m.aktywne ?? m.href)} aria-current={aktywny(m.aktywne ?? m.href) ? "page" : undefined}>{m.nazwa}</Link>
             ))}
           </nav>

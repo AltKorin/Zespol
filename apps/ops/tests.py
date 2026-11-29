@@ -64,7 +64,7 @@ class SmokeTestCase(TestCase):
     def test_mobile_pages_return_200_for_animator(self):
         client = Client()
         client.force_login(self.animator)
-        for path in ['/moje/', '/moje/zespol/', '/moje/dostepnosc/']:
+        for path in ['/moje/', '/moje/zespol/', '/moje/dostepnosc/', '/moje/dostepnosc/nowa/']:
             with self.subTest(path=path):
                 response = client.get(path)
                 self.assertEqual(response.status_code, 200, f'{path} -> {response.status_code}')

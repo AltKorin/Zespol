@@ -11,7 +11,6 @@ urlpatterns = [
     path('', include('apps.ops.urls')),
     path('', include('apps.accounts.urls')),
     path('', include('apps.panel.urls')),
-    path('wydarzenia/', include('apps.events.urls')),  # tylko akcje animatora (telefon) — do przeniesienia w #868
     path('moje/', include('apps.mobile.urls')),
 ]
 

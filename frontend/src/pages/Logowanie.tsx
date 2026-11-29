@@ -1,0 +1,40 @@
+import { useForm, usePage } from "@inertiajs/react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import type { Wspolne } from "@/lib/typy";
+
+const POLE = "w-full rounded-md border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
+
+export default function Logowanie({ blad }: { blad: string }) {
+  const { marka, komunikaty, demo } = usePage<Wspolne>().props;
+  const form = useForm({ login: "", haslo: "" });
+  return (
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-secondary px-4">
+      <Card className="w-full max-w-sm">
+        <CardContent className="space-y-5 pt-2">
+          <div className="text-center">
+            <h1 className="text-2xl font-bold text-primary">{marka}</h1>
+            <p className="text-sm text-muted-foreground">Zaloguj się do panelu albo do swoich zleceń w telefonie.</p>
+          </div>
+          {demo && <p className="rounded-md bg-akcent/15 p-3 text-sm">Wersja demonstracyjna: dane przykładowe.</p>}
+          {komunikaty.map((k, i) => <p key={i} role="status" className="rounded-md bg-secondary p-3 text-sm">{k.tekst}</p>)}
+          <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); form.post(window.location.pathname + window.location.search, { preserveState: true }); }}>
+            <div className="space-y-1.5">
+              <label htmlFor="login" className="block text-sm font-medium">Login</label>
+              <input id="login" name="username" required autoFocus autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+                value={form.data.login} onChange={(e) => form.setData("login", e.target.value)} className={POLE} />
+            </div>
+            <div className="space-y-1.5">
+              <label htmlFor="haslo" className="block text-sm font-medium">Hasło</label>
+              <input id="haslo" name="password" type="password" required autoComplete="current-password" aria-invalid={blad ? true : undefined}
+                aria-describedby={blad ? "blad-logowania" : undefined} value={form.data.haslo} onChange={(e) => form.setData("haslo", e.target.value)} className={POLE} />
+              {blad && <p id="blad-logowania" role="alert" className="text-sm text-destructive">{blad}</p>}
+            </div>
+            <Button className="w-full" disabled={form.processing}>{form.processing ? "Loguję…" : "Zaloguj"}</Button>
+          </form>
+        </CardContent>
+      </Card>
+      <p className="text-xs text-muted-foreground">Wykonanie: <a className="underline" href="https://sudomie.pl/" rel="noopener">sudomie</a> · oprogramowanie open source</p>
+    </div>
+  );
+}
