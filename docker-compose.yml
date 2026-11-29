@@ -1,8 +1,6 @@
-# Stos produkcyjny (ProxMox) — ten sam kształt co Agencja Kelnerska Kaszuby/InnDesk:
-# postgres + web (gunicorn) + cron (expire_proposals, send_reminders...) + nginx + cloudflared.
-#
-# Lokalny dev: `docker compose up -d postgres` uruchamia TYLKO bazę — appka
-# działa poza Dockerem przez `manage.py runserver` (patrz HANDOFF.md).
+# Produkcja i demo (ProxMox): postgres + web (gunicorn, whitenoise) + cron + tunel Cloudflare (profil „tunnel”).
+# Druga instalacja (demo) na tym samym hoście: docker compose -p zespol-demo --env-file .env.demo --profile tunnel up -d
+# Lokalny dev: docker compose up -d postgres  →  baza na 127.0.0.1:5434, aplikacja przez runserver.
 services:
   postgres:
     image: postgres:16-alpine
@@ -11,63 +9,51 @@ services:
       POSTGRES_DB: ${DB_NAME:-zespol}
       POSTGRES_USER: ${DB_USER:-zespol}
       POSTGRES_PASSWORD: ${DB_PASSWORD:-zespol_dev}
-    ports:
-      # Tylko loopback hosta — dla `manage.py runserver` lokalnie.
-      - "127.0.0.1:5434:5432"
-    volumes:
-      - pgdata:/var/lib/postgresql/data
+    ports: ["${DB_HOST_PORT:-127.0.0.1:5434}:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-zespol} -d ${DB_NAME:-zespol}"]
       interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+    mem_limit: 512m
 
   web:
     build: .
     restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-    env_file:
-      - path: .env
-        required: false
-    volumes:
-      - staticfiles:/app/public/static
-      - media:/app/public/media
+    env_file: [{path: "${ENV_FILE:-.env}", required: false}]
+    environment: {DB_HOST: postgres, DB_PORT: "5432"}
+    depends_on: {postgres: {condition: service_healthy}}
+    ports: ["${HTTP_PORT:-127.0.0.1:8096}:8000"]
+    volumes: [media:/app/public/media]
+    init: true
+    mem_limit: 512m
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://localhost:8000/zdrowie/')"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
 
   cron:
     build: .
+    user: root  # cron potrzebuje roota; komendy to te same manage.py co w web
     entrypoint: ./cron_entrypoint.sh
     restart: unless-stopped
-    depends_on:
-      postgres:
-        condition: service_healthy
-    env_file:
-      - path: .env
-        required: false
+    env_file: [{path: "${ENV_FILE:-.env}", required: false}]
+    environment: {DB_HOST: postgres, DB_PORT: "5432"}
+    depends_on: {web: {condition: service_healthy}}
+    mem_limit: 256m
 
-  nginx:
-    image: nginx:alpine
+  # Tunel założony z terminala (WDROZENIE.md §4): ${TUNEL_DIR}/config.yml + <uuid>.json, service: http://web:8000
+  tunnel:
+    image: cloudflare/cloudflared:2026.10.7
+    profiles: [tunnel]
+    command: [tunnel, --no-autoupdate, --config, /etc/cloudflared/config.yml, run]
+    volumes: ["${TUNEL_DIR:-./deploy/cloudflared}:/etc/cloudflared:ro"]
+    depends_on: [web]
     restart: unless-stopped
-    # Celowo BEZ `ports:` — cloudflared dogaduje się z nginx przez wewnętrzną
-    # sieć Dockera (`http://nginx:80` w cloudflared/config.yml).
-    depends_on:
-      - web
-    volumes:
-      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
-      - staticfiles:/app/public/static:ro
-      - media:/app/public/media:ro
-
-  cloudflared:
-    image: cloudflare/cloudflared:latest
-    restart: unless-stopped
-    command: tunnel --no-autoupdate run
-    volumes:
-      - ./cloudflared:/etc/cloudflared:ro
-    depends_on:
-      - nginx
+    mem_limit: 128m
 
 volumes:
   pgdata:
-  staticfiles:
   media:

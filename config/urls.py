@@ -4,8 +4,11 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import TemplateView
 
+from apps.ops.zdrowie import zdrowie
+
 urlpatterns = [
-    path('admin/', admin.site.urls),
+    path('serwis/', admin.site.urls),  # jazzmin — narzędzie serwisowe dla nas, nie panel klienta
+    path('zdrowie/', zdrowie),
     path('robots.txt', TemplateView.as_view(template_name='robots.txt', content_type='text/plain')),
 
     path('', include('apps.ops.urls')),

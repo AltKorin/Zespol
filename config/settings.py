@@ -12,7 +12,8 @@ SECRET_KEY = os.environ.get('SECRET_KEY', 'zmien-mnie-na-produkcji')
 DEBUG = os.environ.get('DEBUG', 'False') == 'True'
 
 # Hostowana wersja: zespol.sudomie.pl. Własna instalacja: ALLOWED_HOSTS=twoja.domena (po przecinku).
-ALLOWED_HOSTS = [h for h in os.environ.get('ALLOWED_HOSTS', 'zespol.sudomie.pl,localhost,127.0.0.1').split(',') if h]
+ALLOWED_HOSTS = [h.strip() for h in os.environ.get('ALLOWED_HOSTS', 'zespol.sudomie.pl').split(',') if h.strip()]
+ALLOWED_HOSTS += ['localhost', '127.0.0.1']  # healthcheck Dockera (/zdrowie/) i praca lokalna
 
 # Branża ze słownika data/branze.json (animatorzy / kelnerzy / sprzatanie) — słownictwo i rodzaje zleceń.
 BRANZA = os.environ.get('BRANZA', 'animatorzy')
@@ -111,6 +112,7 @@ AUTH_USER_MODEL = 'accounts.User'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'whitenoise.middleware.WhiteNoiseMiddleware',  # statyczne bez nginx (w demie nginx po przebudowie dawał 502)
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -197,12 +199,9 @@ STATICFILES_DIRS = [p for p in (_EXTRA_STATIC, BASE_DIR / 'frontend' / 'dist') i
 # manifestu `{% static %}` rzuca wyjątkiem zamiast po prostu zwrócić /static/x.
 STORAGES = {
     'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
-    'staticfiles': {
-        'BACKEND': (
-            'django.contrib.staticfiles.storage.StaticFilesStorage' if DEBUG
-            else 'django.contrib.staticfiles.storage.ManifestStaticFilesStorage'
-        ),
-    },
+    # Nazwy z hashem treści (cache na zawsze) tylko poza DEBUG — w dev/testach nie trzeba collectstatic.
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage' if DEBUG
+                    else 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
 }
 
 MEDIA_URL = '/media/'
@@ -227,6 +226,7 @@ if not DEBUG:
     X_FRAME_OPTIONS = 'DENY'
     SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
     SECURE_SSL_REDIRECT = os.environ.get('SECURE_SSL_REDIRECT', 'False') == 'True'
+    SECURE_REDIRECT_EXEMPT = [r'^zdrowie/$']  # healthcheck wewnątrz kontenera idzie po http
     SECURE_HSTS_SECONDS = int(os.environ.get('SECURE_HSTS_SECONDS', '0'))
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 

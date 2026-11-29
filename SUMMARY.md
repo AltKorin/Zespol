@@ -15,3 +15,22 @@
 ### Następne kroki
 - Sesja skończyła się na szkielecie: słownik branży (#866) nierozpoczęty, Docker z dema nieprzerobiony,
   repo nie wypchnięte na GitHub (czeka na decyzję o publikacji).
+
+## Sesja 2026-11-29/30 (ciąg dalszy)
+### Zrobiono
+- #866 słownik branży; #867 ekrany koordynatora w React z kompletem dodaj/zmień/usuń; #868 telefon wykonawcy
+  i logowanie w React (koniec HTMX/Alpine); #869 zapytania ze strony (API + ekran + zamiana na wydarzenie,
+  formularz na animacje.sudomie.pl i chat_proxy w repo sudomie.pl); #870 Konto sudomie, no-reply, historia zmian;
+  #871 instalacja demo; #874 audyt + docs-weryfikacja.md; #872 Docker (etap node, whitenoise, cron, tunel, demo
+  jako drugi projekt compose), WDROZENIE.md, deploy.sh, backup.sh.
+### Zadziałało
+- Jedna `Lista` + jeden `Formularz` sterowane z Django — 8 rzeczy z kompletem CRUD bez osobnych ekranów.
+- Reguły usuwania jako serwis (`usuwanie.py`): GET = skutek do okna, POST = usuń albo akcja zastępcza.
+- Hypothesis znalazł realny błąd (NUL → DataError 500) w przyjmowaniu zapytań.
+- Obraz Dockera zbudowany i sprawdzony lokalnie przed publikacją (healthcheck, https za proxy, statyczne, cron).
+### Nie zadziałało
+- Testy Playwright: selektor `button[type=submit]` trafiał w „Wyloguj”; nawigacja Inertii to pushState (bez `load`).
+- `--unsafe-fixes` w ruff — sprawdzone diffem, zmieniło tylko importy i jedną nieużywaną zmienną.
+### Następne kroki
+- Publikacja czeka na decyzję Konrada (lista kroków w HANDOFF). Poza tym: ewentualne zgrupowanie menu koordynatora
+  (11 pozycji zawija się na 2 linie), mapowanie źródła zapytania na przyjazną nazwę.

@@ -13,3 +13,7 @@ cloudflared/*.json
 node_modules/
 frontend/dist/
 static/dist/
+.env.*
+!.env.example
+deploy/cloudflared*/
+deploy/backups/
