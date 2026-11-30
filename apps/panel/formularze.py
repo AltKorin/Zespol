@@ -12,6 +12,10 @@ TYPY = [  # kolejność ma znaczenie: podklasy przed klasami bazowymi
     (forms.DateField, 'data'), (forms.EmailField, 'email'), (forms.DecimalField, 'liczba'),
     (forms.IntegerField, 'liczba'),
 ]
+# Pusta lista wyboru → link „dodaj …” zamiast martwego pola (nowa instalacja nie ma jeszcze zespołów, sprzętu…).
+DODAJ = {'teams.skill': ('/umiejetnosci/nowy/', 'Dodaj umiejętność'), 'teams.team': ('/zespoly/nowy/', 'Dodaj zespół'),
+         'events.equipment': ('/sprzet/nowy/', 'Dodaj sprzęt'), 'organizers.organizer': ('/organizatorzy/nowy/', 'Dodaj klienta'),
+         'accounts.user': ('/osoby/nowy/', 'Dodaj osobę'), 'events.event': ('/wydarzenia/nowe/', 'Dodaj wydarzenie')}
 AUTOCOMPLETE = {'email': 'email', 'phone': 'tel', 'first_name': 'given-name', 'last_name': 'family-name',
                 'city': 'address-level2', 'address': 'street-address', 'username': 'username'}
 
@@ -40,6 +44,12 @@ def _wartosc(form, nazwa, typ):
     return '' if v is None else str(v)
 
 
+def _dodaj(pole):
+    qs = getattr(pole, 'queryset', None)
+    d = DODAJ.get(qs.model._meta.label_lower) if qs is not None else None
+    return {'url': d[0], 'etykieta': d[1]} if d else None
+
+
 def pola(form):
     wynik = []
     for nazwa, pole in form.fields.items():
@@ -51,6 +61,7 @@ def pola(form):
                      if typ in ('wybor', 'wiele') else [],
             'bledy': [str(e) for e in form.errors.get(nazwa, [])],
             'autocomplete': AUTOCOMPLETE.get(nazwa, 'off'),
+            'dodaj': _dodaj(pole) if typ in ('wybor', 'wiele') and not any(k != '' for k, _ in pole.choices) else None,
         })
     return wynik
 

@@ -43,6 +43,9 @@ OpenProject: https://projekty.sudomie.pl/projects/zespol/work_packages · docelo
 - **Wykaz współpracy = Organizatorzy:** kolejność Kluczowy → Aktywny → Nowy → Uśpiony (status = „Współpraca”),
   kolumna „W portalu” (zaproszone / ostatnio), przycisk „Zaproś” → `/kontakty/nowy/?organizator=<id>`. Mail sam
   wybiera treść: osoba, która nie była w portalu (`ostatnio` puste) → zaproszenie, bywalec → zwykły link.
+- **Nowa instalacja nie jest pusta:** migracja `teams.0003` dopisuje umiejętności ze słownika branży (`data/branze.json`,
+  get_or_create, cofnięcie nic nie usuwa). Pusta lista wyboru w formularzu → link „Dodaj …” (`DODAJ` w
+  `apps/panel/formularze.py`); karta wydarzenia: „Nie ma jeszcze zespołów / kont / sprzętu” z linkiem.
 - Słownik źródeł zapytań `data/zrodla.json` (nieznane źródło pokazuje się jak jest).
 - Zapytania: `POST /api/zapytania/` (token `ZAPYTANIA_TOKEN`, idempotentne po kluczu) ← chat_proxy sudomie.pl.
 - Konto sudomie (core_sso, flaga `OIDC_ISSUER`), role z Konta wlasciciel/koordynator/wykonawca.

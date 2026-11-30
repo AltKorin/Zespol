@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 type Pole = {
   nazwa: string; etykieta: string; typ: string; wymagane: boolean; pomoc: string;
   wartosc: string | string[] | boolean; opcje: { wartosc: string; nazwa: string }[]; bledy: string[]; autocomplete: string;
+  dodaj?: { url: string; etykieta: string } | null;  // pusta lista wyboru → link do dodania pierwszej pozycji
 };
 
 // :user-invalid — czerwona ramka dopiero po interakcji, nie od wejścia na stronę (MWG validate-input-after-interaction)
@@ -22,6 +23,7 @@ function Kontrolka({ p, wartosc, ustaw }: { p: Pole; wartosc: Pole["wartosc"]; u
     return <input type="checkbox" {...wspolne} required={false} checked={Boolean(wartosc)} onChange={(e) => ustaw(e.target.checked)} className="size-5 accent-[var(--primary)]" />;
   if (p.typ === "tekst_dlugi")
     return <textarea {...wspolne} rows={4} value={String(wartosc)} onChange={(e) => ustaw(e.target.value)} className={KLASA} />;
+  if (p.typ === "wybor" && p.opcje.length === 0 && p.dodaj) return <PustaLista p={p} />;
   if (p.typ === "wybor")
     return (
       <select {...wspolne} value={String(wartosc)} onChange={(e) => ustaw(e.target.value)} className={KLASA}>
@@ -34,7 +36,7 @@ function Kontrolka({ p, wartosc, ustaw }: { p: Pole; wartosc: Pole["wartosc"]; u
     return (
       <fieldset aria-describedby={wspolne["aria-describedby"]} className="flex flex-wrap gap-2">
         <legend className="sr-only">{p.etykieta}</legend>
-        {p.opcje.length === 0 && <span className="text-sm text-muted-foreground">Brak pozycji do wyboru.</span>}
+        {p.opcje.length === 0 && <PustaLista p={p} />}
         {p.opcje.map((o) => (
           <label key={o.wartosc} className="flex cursor-pointer items-center gap-2 rounded-md border bg-card px-3 py-1.5 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary/10">
             <input type="checkbox" checked={wybrane.has(o.wartosc)} className="accent-[var(--primary)]"
@@ -95,3 +97,12 @@ export default function Formularz({ tytul, pola, wroc, usun_url, bledy_ogolne }:
     </Layout>
   );
 }
+
+function PustaLista({ p }: { p: Pole }) {
+  return (
+    <p className="text-sm text-muted-foreground">
+      Jeszcze nic tu nie ma.{p.dodaj && <> <Link href={p.dodaj.url} className="font-medium text-primary underline">{p.dodaj.etykieta} →</Link></>}
+    </p>
+  );
+}
+

@@ -98,19 +98,23 @@ export default function Wydarzenie({ w, przydzialy, do_wyboru, sprzet, wiadomosc
             </ul>
             {!w.odwolane && !w.zakonczone && (
               <div className="grid gap-3 sm:grid-cols-2">
-                <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (zespol) post(`/wydarzenia/${w.id}/zaproponuj/`, { team_id: zespol }); setZespol(""); }}>
+                {do_wyboru.zespoly.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Nie ma jeszcze zespołów. <Link href="/zespoly/nowy/" className="text-primary hover:underline">Dodaj zespół</Link></p>
+                ) : <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (zespol) post(`/wydarzenia/${w.id}/zaproponuj/`, { team_id: zespol }); setZespol(""); }}>
                   <select aria-label="Zespół" value={zespol} onChange={(e) => setZespol(e.target.value)} className={SELECT}>
                     <option value="">Zespół…</option>{do_wyboru.zespoly.map((o) => <option key={o.id} value={o.id}>{o.nazwa}</option>)}
                   </select>
                   <Button type="submit" variant="outline" disabled={!zespol}>Zaproponuj</Button>
-                </form>
-                <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (osoba) post(`/wydarzenia/${w.id}/zaproponuj/`, { animator_id: osoba }); setOsoba(""); }}>
+                </form>}
+                {do_wyboru.osoby.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Nie ma jeszcze kont {branza.wykonawca.dopelniacz_mn}. <Link href="/osoby/nowy/" className="text-primary hover:underline">Dodaj osobę</Link></p>
+                ) : <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); if (osoba) post(`/wydarzenia/${w.id}/zaproponuj/`, { animator_id: osoba }); setOsoba(""); }}>
                   <select aria-label={branza.wykonawca.jeden} value={osoba} onChange={(e) => setOsoba(e.target.value)} className={SELECT}>
                     <option value="">{branza.wykonawca.jeden.charAt(0).toUpperCase() + branza.wykonawca.jeden.slice(1)}…</option>
                     {do_wyboru.osoby.map((o) => <option key={o.id} value={o.id}>{o.nazwa}</option>)}
                   </select>
                   <Button type="submit" variant="outline" disabled={!osoba}>Zaproponuj</Button>
-                </form>
+                </form>}
               </div>
             )}
           </CardContent>

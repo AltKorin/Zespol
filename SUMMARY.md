@@ -145,3 +145,16 @@
 - Długi tekst w kolumnie „W portalu” łamał się na 5 linii, a „Zaproś do portalu” wypychał „Usuń” poza kartę → skrócone.
 ### Następne kroki
 - Wdrożenie (bez migracji). Opcjonalnie: eksport wykazu do CSV, filtr „tylko współpracujący”.
+
+## Sesja 2026-11-30 (pusta produkcja: umiejętności i puste listy)
+### Zrobiono
+- Konrad: na zespol.sudomie.pl „nie ma umiejętności do wyboru”. Przyczyna: umiejętności zasiewał tylko `seed_demo`.
+- Migracja danych `teams.0003_umiejetnosci_ze_slownika` (słownik branży → Skill, get_or_create).
+- Pusta lista wyboru w formularzach → „Jeszcze nic tu nie ma. Dodaj … →”; karta wydarzenia: podpowiedzi dla zespołów
+  i osób (sprzęt już miał). Testy 106 → 108.
+### Zadziałało
+- Symulacja pustej produkcji lokalnie (usunięte zespoły, animatorzy, sprzęt) + Playwright, potem `seed_demo --flush`.
+### Nie zadziałało
+- Pierwsza symulacja: `Equipment.delete()` → ProtectedError (rezerwacje sprzętu) — najpierw `EquipmentBooking`.
+### Następne kroki
+- Wdrożenie (migracja danych, kopia bazy przed). Sprzęt startowy celowo nie — w słowniku go nie ma, nie zgadujemy.
