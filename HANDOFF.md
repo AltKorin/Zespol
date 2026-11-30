@@ -35,6 +35,10 @@ OpenProject: https://projekty.sudomie.pl/projects/zespol/work_packages · docelo
 - Telefon wykonawcy: /moje/ (Biorę / Nie mogę, meldunek per osoba, raport, wiadomości, zespół z obecnością, dostępność).
 - Meldunek: `CheckIn.animator` + `UniqueConstraint(assignment, animator)`; `Assignment.obecnosc()` = [(osoba, czas|None)].
   Stare meldunki z `animator=None`: przy przydziale osobistym liczą się dla tej osoby, przy zespołowym nie wiadomo kto.
+- **Portal organizatora (#889)** — `apps/portal`, spec `docs/portal-organizatora.md`: hotel widzi swój sezon, zamawia
+  termin (→ Zapytania, źródło `portal`), pisze przy wydarzeniu. Logowanie linkiem mailem (bez hasła, osoby NIE są
+  kontami Django). Osoby klientów: `/kontakty/` (z Organizatorów). Flaga `PORTAL_ORGANIZATORA` = domyślnie `DEMO`
+  (demo: włączony + „Wejdź jako hotel”; **prod: wyłączony do decyzji Konrada** → `PORTAL_ORGANIZATORA=True` w `.env`).
 - Słownik źródeł zapytań `data/zrodla.json` (nieznane źródło pokazuje się jak jest).
 - Zapytania: `POST /api/zapytania/` (token `ZAPYTANIA_TOKEN`, idempotentne po kluczu) ← chat_proxy sudomie.pl.
 - Konto sudomie (core_sso, flaga `OIDC_ISSUER`), role z Konta wlasciciel/koordynator/wykonawca.
@@ -49,7 +53,7 @@ docker compose up -d postgres            # 127.0.0.1:5434 (5432 Kelnerska, 5433 
 .venv/bin/python manage.py migrate && .venv/bin/python manage.py seed_demo --flush   # bez --flush drugi raz: duplikat klucza zapytania
 (cd frontend && npm ci && npm run build)
 VITE_DEV=0 .venv/bin/python manage.py runserver 127.0.0.1:8031   # koordynator / koordynator12345
-.venv/bin/python manage.py test          # 87/87
+.venv/bin/python manage.py test          # 103/103
 ```
 
 ## Gotcha
@@ -74,5 +78,9 @@ VITE_DEV=0 .venv/bin/python manage.py runserver 127.0.0.1:8031   # koordynator /
   albo sprawdzić szerokość (font systemowy na Macu/iPhonie jest szerszy niż w Chromium na Linuksie).
 - Menu w `popover`: link do bieżącej strony nie przemontowuje Layoutu → `zamknijPopover` na kliknięciu.
 - Kalendarz: rok spoza 2000–2100 = bieżący (rok 9999 + 7 dni → OverflowError → 500, łapane w obu widokach).
+- Portal: każde żądanie sprawdza `OsobaOrganizatora.klucz` z sesji — `uniewaznij()` albo usunięcie osoby odcina od razu.
+  GET linku `/portal/wejdz/<token>/` tylko pokazuje przycisk (skanery poczty hoteli otwierają linki), loguje POST.
+- Pola formularzy w panelu mają `text-sm` (14 px) → iOS powiększa stronę przy wpisywaniu; portal ma `POLE_PORTALU`
+  (16 px). Panel do ujednolicenia przy okazji (#896).
 - Okno meldunku (`Assignment.okno_meldunku()`, `MELDUNEK_PRZED_MIN` w env, domyślnie 120) liczy serwer — ta sama
   funkcja dla przycisku, zapisu i widoczności obecności na karcie koordynatora.

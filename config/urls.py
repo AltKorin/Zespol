@@ -17,6 +17,7 @@ urlpatterns = [
     path('', include('apps.panel.urls')),
     path('', include('apps.zapytania.urls')),
     path('moje/', include('apps.mobile.urls')),
+    path('portal/', include('apps.portal.urls')),
 ]
 
 if settings.DEBUG:

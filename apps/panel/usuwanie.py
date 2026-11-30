@@ -11,7 +11,7 @@ from django.db import transaction
 from apps.accounts.models import User
 from apps.billing.models import Invoice, InvoiceStatus, Payout, PayoutStatus
 from apps.events.models import Equipment, Event, EventStatus
-from apps.organizers.models import Organizer, OrganizerStatus
+from apps.organizers.models import Organizer, OrganizerStatus, OsobaOrganizatora
 from apps.teams.models import Skill, Team
 from apps.zapytania.models import Zapytanie
 
@@ -66,6 +66,12 @@ def _sprzet(q):
     return True, 'Sprzęt zniknie z listy.', None
 
 
+def _osoba_klienta(o):
+    n = o.wiadomosci.count()
+    return True, ('Osoba od razu straci dostęp do portalu (link i otwarte sesje przestaną działać).'
+                  + (f' Jej {_l(n, "wiadomość zostaje", "wiadomości zostają", "wiadomości zostają")} przy wydarzeniach.' if n else '')), None
+
+
 def _zapytanie(z):
     if z.wydarzenie_id:
         return True, 'Zapytanie zniknie z listy; wydarzenie utworzone z niego zostaje.', None
@@ -86,7 +92,7 @@ def _wyplata(p):
     return True, f'Wypłata ({p.team or p.animator}, {p.period_month:%m.%Y}) zniknie razem z listą ujętych w niej zleceń.', None
 
 
-REGULY = {Zapytanie: _zapytanie, Invoice: _faktura, Payout: _wyplata, Event: _wydarzenie, Organizer: _organizator, Team: _zespol, User: _osoba, Skill: _umiejetnosc, Equipment: _sprzet}
+REGULY = {OsobaOrganizatora: _osoba_klienta, Zapytanie: _zapytanie, Invoice: _faktura, Payout: _wyplata, Event: _wydarzenie, Organizer: _organizator, Team: _zespol, User: _osoba, Skill: _umiejetnosc, Equipment: _sprzet}
 
 ZAMIAST = {  # akcja zastępcza: (etykieta przycisku, funkcja)
     'odwolaj': ('Odwołaj wydarzenie', lambda e: Event.objects.filter(pk=e.pk).update(status=EventStatus.CANCELLED)),

@@ -22,7 +22,8 @@ from apps.events.forms import EventForm
 from apps.events.models import Assignment, AssignmentStatus, Equipment, EquipmentBooking, Event, EventStatus
 from apps.ops import queries
 from apps.ops.decorators import staff_required
-from apps.organizers.models import Organizer
+from apps.organizers.models import Organizer, OsobaOrganizatora
+from apps.portal import services as portal
 from apps.teams.models import Skill, Team
 from apps.zapytania.models import Zapytanie
 from apps.zapytania.services import ZapytanieRecznieForm
@@ -30,7 +31,7 @@ from config.branza import biezaca
 
 from . import usuwanie
 from .formularze import dane, pola
-from .forms import EquipmentForm, FakturaForm, OrganizerForm, OsobaForm, SkillForm, TeamForm, WyplataForm
+from .forms import EquipmentForm, FakturaForm, OrganizerForm, OsobaForm, OsobaKlientaForm, SkillForm, TeamForm, WyplataForm
 
 TON = {  # status wydarzenia → kolor etykiety w React
     EventStatus.DRAFT: 'szary', EventStatus.UNSTAFFED: 'alarm', EventStatus.PROPOSED: 'uwaga',
@@ -79,6 +80,20 @@ def _organizatorzy(q):
     return ['Nazwa', 'Typ', 'Kontakt', 'Miasto', 'Wydarzeń'], [
         (o, [o.name, o.get_type_display(), ' · '.join(x for x in (o.contact_person, o.phone) if x) or '—',
              o.city or '—', str(o.n)], o.status == 'dormant') for o in qs]
+
+
+def _kontakty(q):
+    qs = OsobaOrganizatora.objects.select_related('organizer')
+    if q:
+        qs = qs.filter(Q(imie__icontains=q) | Q(email__icontains=q) | Q(organizer__name__icontains=q))
+    return ['Osoba', 'Klient', 'Funkcja', 'E-mail', 'Powiadomienia', 'Ostatnio w portalu'], [
+        (o, [o.imie, o.organizer.name, o.funkcja or '—', o.email, 'tak' if o.powiadomienia else 'nie',
+             f'{timezone.localtime(o.ostatnio):%d.%m.%Y %H:%M}' if o.ostatnio else 'jeszcze nie'], False) for o in qs]
+
+
+def _po_dodaniu_kontaktu(request, osoba):
+    portal.wyslij_link(request, osoba)
+    return f'Dodano: {osoba}. Wysłaliśmy link do portalu na {osoba.email}.'
 
 
 def _zespoly(q):
@@ -130,7 +145,15 @@ def _rzeczy():
     w = b['wykonawca']
     return {
         'organizatorzy': dict(model=Organizer, form=OrganizerForm, lista=_organizatorzy, tytul='Organizatorzy',
-                              jeden='organizatora', opis='Klienci: hotele, firmy, szkoły, osoby prywatne.'),
+                              jeden='organizatora', opis='Klienci: hotele, firmy, szkoły, osoby prywatne.',
+                              linki=[{'href': '/kontakty/', 'etykieta': 'Osoby klientów z dostępem do portalu →'}]
+                              if settings.PORTAL_ORGANIZATORA else []),
+        'kontakty': dict(model=OsobaOrganizatora, form=OsobaKlientaForm, lista=_kontakty, tytul='Osoby klientów',
+                         jeden='osobę', po_dodaniu=_po_dodaniu_kontaktu, flaga='PORTAL_ORGANIZATORA',
+                         akcje=lambda o: [{'etykieta': 'Wyślij link', 'url': f'/kontakty/{o.pk}/link/'}],
+                         opis='Recepcja, kierownik, eventy po stronie hotelu: widzą swoje wydarzenia w portalu (link mailem, '
+                              'bez hasła). Usunięcie osoby od razu odcina jej dostęp.',
+                         linki=[{'href': '/organizatorzy/', 'etykieta': '← Organizatorzy'}]),
         'zespoly': dict(model=Team, form=TeamForm, lista=_zespoly, tytul='Zespoły', jeden='zespół',
                         opis=f'Zespoły {w["dopelniacz_mn"]}, także firmy partnerskie.'),
         'osoby': dict(model=User, form=OsobaForm, lista=_osoby, tytul=w['wielu'].capitalize(), jeden=w['dopelniacz'],
@@ -149,7 +172,7 @@ def _rzeczy():
 
 def _rzecz(nazwa):
     r = _rzeczy().get(nazwa)
-    if not r:
+    if not r or (r.get('flaga') and not getattr(settings, r['flaga'])):
         raise Http404
     return r
 
@@ -164,10 +187,11 @@ def lista(request, rzecz):
     q = request.GET.get('q', '').strip()
     kolumny, wiersze = r['lista'](q)
     return render(request, 'Lista', {
-        'tytul': r['tytul'], 'opis': r['opis'], 'kolumny': kolumny, 'q': q,
+        'tytul': r['tytul'], 'opis': r['opis'], 'kolumny': kolumny, 'q': q, 'linki': r.get('linki', []),
         'dodaj': {'url': f'/{rzecz}/nowy/', 'etykieta': f'Dodaj {r["jeden"]}'},
         'wiersze': [{'id': o.pk, 'komorki': k, 'wyciszony': wyc, 'zmien_url': f'/{rzecz}/{o.pk}/zmien/',
-                     'usun_url': f'/{rzecz}/{o.pk}/usun/'} for o, k, wyc in wiersze],
+                     'usun_url': f'/{rzecz}/{o.pk}/usun/', 'akcje': r['akcje'](o) if 'akcje' in r else []}
+                    for o, k, wyc in wiersze],
     })
 
 
@@ -192,7 +216,7 @@ def dodaj(request, rzecz):
     form = _form(r, request)
     if request.method == 'POST' and form.is_valid():
         obj = form.save()
-        messages.success(request, f'Dodano: {obj}.')
+        messages.success(request, r['po_dodaniu'](request, obj) if 'po_dodaniu' in r else f'Dodano: {obj}.')
         return redirect(_wroc_rzeczy(rzecz, r))
     return _formularz(request, f'Dodaj {r["jeden"]}', form, _wroc_rzeczy(rzecz, r))
 
@@ -330,8 +354,8 @@ def wydarzenie(request, pk):
             'sprzet': [{'id': q.pk, 'nazwa': q.name} for q in Equipment.objects.all()],
         },
         'sprzet': [{'id': b.pk, 'nazwa': b.equipment.name, 'ilosc': b.qty} for b in e.equipment.all()],
-        'wiadomosci': [{'id': m.pk, 'kto': str(m.author or '—'), 'tresc': m.body, 'kiedy': m.created_at.isoformat(),
-                        'dla_wszystkich': m.audience == MessageAudience.ALL} for m in e.messages.select_related('author')],
+        'wiadomosci': [{'id': m.pk, 'kto': m.kto, 'tresc': m.body, 'kiedy': m.created_at.isoformat(),
+                        'dla_wszystkich': m.audience == MessageAudience.ALL} for m in e.messages.select_related('author', 'portal_author__organizer')],
         'raport': {'zlozony': raport.submitted_at.isoformat() if raport.submitted_at else None,
                    'uczestnicy': raport.kids_actual, 'dobrze': raport.went_well, 'problemy': raport.issues,
                    'nastroj': raport.client_mood} if raport else None,
@@ -422,9 +446,24 @@ def wydarzenie_wiadomosc(request, pk):
         return redirect(f'/wydarzenia/{pk}/')
     tresc = (d.get('tresc') or '').strip()
     if tresc:
-        Message.objects.create(event=e, author=request.user, body=tresc[:2000],
-                               audience=MessageAudience.ALL if d.get('dla_wszystkich') else MessageAudience.INTERNAL)
+        m = Message.objects.create(event=e, author=request.user, body=tresc[:2000],
+                                   audience=MessageAudience.ALL if d.get('dla_wszystkich') else MessageAudience.INTERNAL)
+        if m.audience == MessageAudience.ALL and (n := portal.powiadom_hotel(request, m)):
+            messages.success(request, f'Wysłano. Hotel dostał powiadomienie mailem ({n}).')
     return redirect(f'/wydarzenia/{pk}/')
+
+
+@staff_required
+def kontakt_link(request, pk):
+    _post_only(request)
+    if not settings.PORTAL_ORGANIZATORA:
+        raise Http404
+    o = get_object_or_404(OsobaOrganizatora.objects.select_related('organizer'), pk=pk)
+    if portal.wyslij_link(request, o):
+        messages.success(request, f'Wysłano link do portalu: {o.email}.')
+    else:
+        messages.error(request, f'Link do {o.email} wyszedł przed chwilą — sprawdźcie pocztę (także spam).')
+    return redirect('/kontakty/')
 
 
 # ── Kalendarz, tablica przydziałów ─────────────────────────────────────────────────────────────────────

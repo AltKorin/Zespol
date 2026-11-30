@@ -110,3 +110,22 @@
 - Wdrożone przez Konrada (f609ee2); na demo ręczny POST meldunku przed oknem = 302 + komunikat, nic nie zapisane.
 - Pułapka obchodu z zewnątrz: POST przez HTTPS bez `Origin`/`Referer` dostaje 403 CSRF — test „nic się nie
   zapisało” przechodził wtedy fałszywie; zawsze sprawdzać status odpowiedzi, nie tylko brak skutku.
+
+## Sesja 2026-11-30 (#889 portal organizatora)
+### Zrobiono
+- Kierunek od Konrada: klienci = hotele, ośrodki, resorty w regionie (B2B, sezon, kilka osób po stronie hotelu).
+- Spec `docs/portal-organizatora.md`. `OsobaOrganizatora` (wiele osób na klienta, klucz unieważniający),
+  `Message.portal_author`, aplikacja `apps/portal` (sezon, wydarzenie z wiadomościami, zamów termin, logowanie linkiem).
+- Panel: Osoby klientów `/kontakty/` (lista/dodaj/zmień/usuń + „Wyślij link”), mail do hotelu przy wiadomości
+  „widzi też organizator”, mail na KONTAKT_EMAIL przy odpowiedzi hotelu. Demo: „Wejdź jako hotel — portal klienta”.
+- Flaga `PORTAL_ORGANIZATORA` (domyślnie = DEMO). Testy 87 → 103 (prawa linku w Hypothesis, izolacja hoteli, CSRF/śmieci).
+### Zadziałało
+- Osoby portalu poza `User`: zero ryzyka, że hotel trafi do panelu albo telefonu; uprawnienia = jedno zapytanie po organizatorze.
+- GET linku = przycisk, POST = logowanie — odporne na skanery linków w poczcie firmowej.
+- Mutacja serwisu (cudze wydarzenia) wywraca test izolacji — test naprawdę pilnuje.
+### Nie zadziałało
+- Komunikat unikalności e-maila jako osobna migracja — scalone w jedną przed wdrożeniem (migracje nie były nigdzie puszczone).
+### Następne kroki
+- Wdrożenie (migracje organizers.0002, comms.0002 → kopia bazy). Na prod portal wyłączony, dopóki Konrad nie doda
+  `PORTAL_ORGANIZATORA=True` do `/opt/zespol/.env`.
+- #896 (pola 14 px w panelu), #897 (mail do hotelu o potwierdzeniu obsady).

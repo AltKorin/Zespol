@@ -39,6 +39,11 @@ DEMO = os.environ.get('DEMO', 'False') == 'True'
 # ── Zapytania ze strony (chat_proxy sudomie.pl → POST /api/zapytania/) ──
 # Pusty = endpointu nie ma (flaga). Ten sam token w chat_proxy jako ZESPOL_API_TOKEN.
 ZAPYTANIA_TOKEN = os.environ.get('ZAPYTANIA_TOKEN', '')
+# Portal organizatora (hotele, ośrodki): link mailem bez hasła. Flaga domyślnie = DEMO (prod włącza Konrad).
+PORTAL_ORGANIZATORA = os.environ.get('PORTAL_ORGANIZATORA', str(DEMO)) == 'True'
+PORTAL_LINK_DNI = int(os.environ.get('PORTAL_LINK_DNI', '7'))            # ważność linku z maila
+PORTAL_SESJA_DNI = int(os.environ.get('PORTAL_SESJA_DNI', '60'))         # jak długo hotel jest zalogowany
+PORTAL_LINK_ODSTEP_MIN = int(os.environ.get('PORTAL_LINK_ODSTEP_MIN', '2'))  # najwyżej 1 mail z linkiem na tyle minut
 
 # ── Logowanie przez Konto sudomie (OIDC, core_sso) ──
 # Puste OIDC_ISSUER = przycisku „Zaloguj przez …” nie ma (flaga). Lokalne loginy zostają jako awaryjne.
@@ -104,6 +109,7 @@ INSTALLED_APPS = [
     'apps.mobile',
     'apps.panel',
     'apps.zapytania',
+    'apps.portal',
 
     'simple_history',
     'core_sso',  # logowanie kontem sudomie (agency-platform-core)

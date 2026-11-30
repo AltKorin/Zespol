@@ -7,6 +7,7 @@ from datetime import datetime, time, timedelta
 
 from django.core.management.base import BaseCommand
 from django.utils import timezone
+from django.utils.text import slugify
 
 from apps.accounts.models import AnimatorProfile, Role, User
 from apps.billing.models import Invoice, InvoiceStatus, Payout
@@ -64,6 +65,7 @@ class Command(BaseCommand):
         self._make_payouts()
         self._make_activity(coordinator)
         self._make_extras(events)
+        self._make_portal(organizers, coordinator)
 
         self.stdout.write(self.style.SUCCESS(
             f'Zasiano: {len(teams)} zespołów, {len(animators)} animatorów, '
@@ -164,6 +166,26 @@ class Command(BaseCommand):
             })
             organizers.append(organizer)
         return organizers
+
+    def _make_portal(self, organizers, coordinator):
+        """Osoby hoteli z dostępem do portalu + rozmowa przy najbliższym wydarzeniu (demo portalu klienta)."""
+        from apps.comms.models import Message, MessageAudience
+        from apps.organizers.models import OsobaOrganizatora
+        for o in organizers:
+            if o.type != OrganizerType.HOTEL:
+                continue
+            domena = slugify(o.name.replace('Hotel ', '')) + '.example.pl'
+            recepcja, _ = OsobaOrganizatora.objects.get_or_create(organizer=o, email=f'recepcja@{domena}', defaults={
+                'imie': f'{random.choice(FIRST_NAMES)} {random.choice(LAST_INITIALS)}.', 'funkcja': 'recepcja'})
+            OsobaOrganizatora.objects.get_or_create(organizer=o, email=f'kierownik@{domena}', defaults={
+                'imie': f'{random.choice(FIRST_NAMES)} {random.choice(LAST_INITIALS)}.', 'funkcja': 'kierownik',
+                'powiadomienia': False})
+            e = o.events.filter(start__gte=timezone.now()).exclude(status='cancelled').order_by('start').first()
+            if e and not e.messages.filter(audience=MessageAudience.ALL).exists():
+                Message.objects.create(event=e, author=coordinator, audience=MessageAudience.ALL,
+                                       body='Dzień dobry, potwierdzamy termin. Czy sala będzie wolna od 30 minut przed startem?')
+                Message.objects.create(event=e, portal_author=recepcja, audience=MessageAudience.ALL,
+                                       body='Tak, sala konferencyjna na parterze, klucz w recepcji.')
 
     def _make_events(self, organizers, skills):
         events = []

@@ -6,7 +6,7 @@ from django.utils.text import slugify
 from apps.accounts.models import AnimatorProfile, Role, User
 from apps.billing.models import Invoice, InvoiceStatus, Payout
 from apps.events.models import Equipment, Event
-from apps.organizers.models import Organizer
+from apps.organizers.models import Organizer, OrganizerStatus, OsobaOrganizatora
 from apps.teams.models import Skill, Team, TeamMembership
 
 
@@ -16,6 +16,18 @@ class OrganizerForm(forms.ModelForm):
         fields = ['name', 'type', 'status', 'contact_person', 'email', 'phone', 'tax_id', 'address', 'city',
                   'discount_pct', 'notes']
         widgets = {'phone': forms.TextInput(attrs={'type': 'tel'})}
+
+
+class OsobaKlientaForm(forms.ModelForm):
+    class Meta:
+        model = OsobaOrganizatora
+        fields = ['organizer', 'imie', 'email', 'funkcja', 'powiadomienia']
+        widgets = {'email': forms.EmailInput(attrs={'autocomplete': 'off', 'autocapitalize': 'none', 'spellcheck': 'false'})}
+
+    def __init__(self, *a, **kw):
+        super().__init__(*a, **kw)
+        self.fields['organizer'].queryset = Organizer.objects.exclude(status=OrganizerStatus.DORMANT).order_by('name')
+        self.fields['organizer'].label = 'klient (hotel, ośrodek)'
 
 
 def _jasniej(hex_kolor, ile=0.88):

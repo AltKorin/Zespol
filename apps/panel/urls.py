@@ -2,7 +2,7 @@ from django.urls import path
 
 from . import views
 
-RZECZY = 'organizatorzy|zespoly|osoby|umiejetnosci|sprzet'
+RZECZY = 'organizatorzy|kontakty|zespoly|osoby|umiejetnosci|sprzet'
 
 urlpatterns = [
     path('wydarzenia/', views.wydarzenia, name='wydarzenia'),
@@ -14,6 +14,7 @@ urlpatterns = [
     path('wydarzenia/<int:pk>/sprzet/', views.wydarzenie_sprzet, name='wydarzenie_sprzet'),
     path('wydarzenia/<int:pk>/wiadomosc/', views.wydarzenie_wiadomosc, name='wydarzenie_wiadomosc'),
     path('przydzialy/<int:pk>/<str:akcja>/', views.przydzial_akcja, name='przydzial_akcja'),
+    path('kontakty/<int:pk>/link/', views.kontakt_link, name='kontakt_link'),
     path('kalendarz/', views.kalendarz, name='kalendarz'),
     path('tablica/', views.tablica, name='tablica'),
     path('rozliczenia/faktury/', views.faktury, name='faktury'),

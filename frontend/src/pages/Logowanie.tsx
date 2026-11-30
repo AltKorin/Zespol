@@ -22,7 +22,7 @@ export default function Logowanie({ blad, sso, demo_konta }: { blad: string; sso
               <p><b>Wypróbuj bez rejestracji.</b> Dane są przykładowe i wracają do stanu początkowego co godzinę.</p>
               <div className="grid gap-2">
                 {demo_konta.map((k) => (
-                  <Button key={k} type="button" onClick={() => router.post(`/demo/${k}/`)}>{k === "animator" ? "Wejdź jako animator — telefon" : "Wejdź jako koordynator — panel"}</Button>
+                  <Button key={k} type="button" onClick={() => router.post(`/demo/${k}/`)}>{k === "animator" ? "Wejdź jako animator — telefon" : k === "hotel" ? "Wejdź jako hotel — portal klienta" : "Wejdź jako koordynator — panel"}</Button>
                 ))}
               </div>
             </div>

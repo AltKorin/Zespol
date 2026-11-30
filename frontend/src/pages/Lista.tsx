@@ -7,13 +7,15 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 type Komorka = string | { tekst: string; kolor: string };
-type Wiersz = { id: number; komorki: Komorka[]; wyciszony: boolean; zmien_url: string; usun_url: string };
+type Akcja = { etykieta: string; url: string };
+type Wiersz = { id: number; komorki: Komorka[]; wyciszony: boolean; zmien_url: string; usun_url: string; akcje?: Akcja[] };
 
 const tekst = (k: Komorka) => (typeof k === "string" ? k : k.tekst);
 
 /** Lista rzeczy klienta: zawsze z dodaj / zmień / usuń (CLAUDE.md). Wyciszony = ukryty/uśpiony/wyłączony. */
-export default function Lista({ tytul, opis, kolumny, wiersze, dodaj, q }: {
+export default function Lista({ tytul, opis, kolumny, wiersze, dodaj, q, linki = [] }: {
   tytul: string; opis: string; kolumny: string[]; wiersze: Wiersz[]; dodaj: { url: string; etykieta: string }; q: string;
+  linki?: { href: string; etykieta: string }[];
 }) {
   const [szukaj, setSzukaj] = useState(q);
   return (
@@ -22,6 +24,7 @@ export default function Lista({ tytul, opis, kolumny, wiersze, dodaj, q }: {
         <div className="mr-auto">
           <h1 className="text-2xl font-bold text-primary">{tytul}</h1>
           <p className="text-sm text-muted-foreground">{opis}</p>
+          {linki.map((l) => <Link key={l.href} href={l.href} className="mt-1 mr-4 inline-block text-sm font-medium text-primary hover:underline">{l.etykieta}</Link>)}
         </div>
         <form role="search" onSubmit={(e) => { e.preventDefault(); router.get(window.location.pathname, szukaj ? { q: szukaj } : {}, { preserveState: true }); }}>
           <input type="search" aria-label={`Szukaj: ${tytul.toLowerCase()}`} placeholder="Szukaj…" value={szukaj} onChange={(e) => setSzukaj(e.target.value)}
@@ -45,7 +48,8 @@ export default function Lista({ tytul, opis, kolumny, wiersze, dodaj, q }: {
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-muted-foreground">
                   {w.komorki.slice(1).map((k, i) => <Fragment key={i}><dt>{kolumny[i + 1]}</dt><dd className="text-foreground">{tekst(k)}</dd></Fragment>)}
                 </dl>
-                <div className="flex gap-4 pt-1">
+                <div className="flex flex-wrap gap-4 pt-1">
+                  {w.akcje?.map((a) => <button key={a.url} type="button" className="text-primary underline" onClick={() => router.post(a.url)}>{a.etykieta}</button>)}
                   <Link href={w.zmien_url} className="text-primary underline">Zmień</Link>
                   <Usun url={w.usun_url} przycisk={<button type="button" className="text-destructive underline">Usuń</button>} />
                 </div>
@@ -71,6 +75,7 @@ export default function Lista({ tytul, opis, kolumny, wiersze, dodaj, q }: {
                       </td>
                     ))}
                     <td className="px-4 py-2.5 whitespace-nowrap">
+                      {w.akcje?.map((a) => <button key={a.url} type="button" className="mr-3 text-primary hover:underline" onClick={() => router.post(a.url)}>{a.etykieta}</button>)}
                       <Link href={w.zmien_url} className="mr-3 text-primary hover:underline">Zmień</Link>
                       <Usun url={w.usun_url} przycisk={<button type="button" className="text-destructive hover:underline">Usuń</button>} />
                     </td>
