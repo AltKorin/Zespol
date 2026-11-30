@@ -21,8 +21,8 @@ OpenProject: https://projekty.sudomie.pl/projects/zespol/work_packages · docelo
   `ZESPOL_FIRMA=9e298e92-ea82-43b0-9a0e-0825cfb98061` (Komorowski & Windorpski Sp z o.o., Konrad właściciel,
   dostęp zespol:wlasciciel). Demo bez OIDC. Konto wiąże po (issuer, sub) — logowanie przez Konto tworzy NOWE konto
   w Zespole (lokalne `konrad` zostaje jako awaryjne). Ludzi dodaje się w Koncie: Firma → Zespół → rola w „Zespół”.
-- Otwarte: maile z no-reply (hasło skrzynki do `.env` przez `read -rs` — dziś `EMAIL_HOST` puste), rezerwacja DHCP
-  dla 192.168.1.83. W ~/Claude/Konto nadal leżą cudze niezatwierdzone zmiany sitemap (wdrożone 23.11) — nie ruszane.
+- Poczta działa: `mail.sudomie.pl:465` SSL, nadawca `Animatorzy <no-reply@sudomie.pl>`, Reply-To kontakt@sudomie.pl
+  (hasło przeniesione z .env Konta skryptem `deploy/poczta-z-konta.sh`, poza repo). Otwarte: rezerwacja DHCP 192.168.1.83. W ~/Claude/Konto nadal leżą cudze niezatwierdzone zmiany sitemap (wdrożone 23.11) — nie ruszane.
 - Demo dla Magdy (animatorzy.sudomie.pl) nietknięte.
 
 ## Co jest
