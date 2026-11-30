@@ -1,5 +1,6 @@
 """Telefon osoby z zespołu (animator / kelner…): moje zlecenia, Biorę / Nie mogę, meldunek, raport, zespół, dostępność.
 Każde zlecenie przechodzi przez moj_przydzial() — cudze zlecenie = 404, nie „cudza akcja”."""
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
@@ -78,8 +79,7 @@ def shift_detail(request, pk):
         'z': {**_karta(a), 'organizator': str(e.organizer), 'notatka': e.organizer_note, 'uczestnicy': e.kids_count,
               'sprzet': [f'{b.equipment.name} × {b.qty}' for b in e.equipment.select_related('equipment')]},
         'meldunek': timezone.localtime(meldunek).isoformat() if meldunek else None,
-        'mozna_meldowac': a.status == AssignmentStatus.ACCEPTED and not meldunek
-                          and e.start - timezone.timedelta(hours=2) <= teraz <= e.end,
+        'mozna_meldowac': not meldunek and a.okno_meldunku(teraz),
         'raport': ('zlozony' if raport and raport.submitted_at else
                    'do_zlozenia' if a.status == AssignmentStatus.ACCEPTED and e.end <= teraz else None),
         'wiadomosci': [{'kto': str(m.author or '—'), 'tresc': m.body, 'kiedy': m.created_at.isoformat()}
@@ -124,6 +124,10 @@ def melduje(request, pk):
     a = moj_przydzial(request.user, pk)
     if a.status != AssignmentStatus.ACCEPTED:
         raise Http404
+    if not a.okno_meldunku():
+        n = settings.MELDUNEK_PRZED_MIN
+        messages.error(request, f'Meldunek działa od {f"{n // 60} h" if n % 60 == 0 else f"{n} min"} przed startem do końca wydarzenia.')
+        return redirect('mobile:shift_detail', pk=pk)
     if not a.meldunek_dla(request.user):  # idempotentne per osoba; wyścig dwóch klików łapie UniqueConstraint
         d = dane(request)
         _, nowy = a.checkins.get_or_create(animator=request.user, defaults={

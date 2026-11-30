@@ -49,7 +49,7 @@ docker compose up -d postgres            # 127.0.0.1:5434 (5432 Kelnerska, 5433 
 .venv/bin/python manage.py migrate && .venv/bin/python manage.py seed_demo --flush   # bez --flush drugi raz: duplikat klucza zapytania
 (cd frontend && npm ci && npm run build)
 VITE_DEV=0 .venv/bin/python manage.py runserver 127.0.0.1:8031   # koordynator / koordynator12345
-.venv/bin/python manage.py test          # 86/86
+.venv/bin/python manage.py test          # 87/87
 ```
 
 ## Gotcha
@@ -72,4 +72,5 @@ VITE_DEV=0 .venv/bin/python manage.py runserver 127.0.0.1:8031   # koordynator /
   albo sprawdzić szerokość (font systemowy na Macu/iPhonie jest szerszy niż w Chromium na Linuksie).
 - Menu w `popover`: link do bieżącej strony nie przemontowuje Layoutu → `zamknijPopover` na kliknięciu.
 - Kalendarz: rok spoza 2000–2100 = bieżący (rok 9999 + 7 dni → OverflowError → 500, łapane w obu widokach).
-- `melduje()` nie sprawdza okna czasowego po stronie serwera — #895.
+- Okno meldunku (`Assignment.okno_meldunku()`, `MELDUNEK_PRZED_MIN` w env, domyślnie 120) liczy serwer — ta sama
+  funkcja dla przycisku, zapisu i widoczności obecności na karcie koordynatora.

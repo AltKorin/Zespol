@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.contrib.postgres.constraints import ExclusionConstraint
 from django.contrib.postgres.fields import DateTimeRangeField, RangeBoundary, RangeOperators
@@ -146,6 +148,12 @@ class Assignment(models.Model):
     def __str__(self):
         who = self.animator or self.team or '—'
         return f'{self.event} — {who} ({self.get_status_display()})'
+
+    def okno_meldunku(self, teraz=None):
+        """Meldunek możliwy od MELDUNEK_PRZED_MIN przed startem do końca wydarzenia, tylko z przyjętego przydziału."""
+        teraz = teraz or timezone.now()
+        od = self.event.start - timedelta(minutes=settings.MELDUNEK_PRZED_MIN)
+        return self.status == AssignmentStatus.ACCEPTED and od <= teraz <= self.event.end
 
     def obecnosc(self):
         """[(osoba, czas meldunku albo None)]: osoba z przydziału albo aktywni członkowie zespołu.

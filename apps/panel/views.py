@@ -306,7 +306,7 @@ def wydarzenie(request, pk):
     e = get_object_or_404(Event.objects.select_related('organizer').prefetch_related(
         'assignments__team__memberships__animator', 'assignments__animator', 'assignments__checkins',
         'equipment__equipment', 'required_skills'), pk=pk)
-    obecnosc_widoczna = e.start - timezone.timedelta(hours=2) <= timezone.now()
+    obecnosc_widoczna = e.start - timedelta(minutes=settings.MELDUNEK_PRZED_MIN) <= timezone.now()
     raport = getattr(e, 'report', None)
     return render(request, 'Wydarzenie', {
         'w': {**wydarzenie_wiersz(e), 'miejsce': ', '.join(x for x in (e.venue_name, e.address, e.city) if x),

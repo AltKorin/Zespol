@@ -77,6 +77,7 @@ KONTAKT_EMAIL = os.environ.get('KONTAKT_EMAIL', '')
 # ── Reguły biznesowe (patrz apps/events/services.py, R1-R8 w design_handoff/DJANGO_PLAN.md) ──
 DAY_START_HOUR = int(os.environ.get('DAY_START_HOUR', '8'))   # oś godzinowa tablicy przydziałów
 DAY_END_HOUR = int(os.environ.get('DAY_END_HOUR', '21'))
+MELDUNEK_PRZED_MIN = int(os.environ.get('MELDUNEK_PRZED_MIN', '120'))  # od ilu minut przed startem można się meldować
 
 INSTALLED_APPS = [
     # jazzmin MUSI być pierwszy — podmienia szablony django.contrib.admin

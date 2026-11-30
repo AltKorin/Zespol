@@ -53,8 +53,28 @@ class TelefonTestCase(TestCase):
         self.moje.refresh_from_db()
         self.assertEqual(self.moje.status, AssignmentStatus.PROPOSED)
 
+    def _za(self, minut, dlugosc=120):
+        """Przesuń wydarzenie (i przydziały) tak, by startowało za `minut` minut (ujemne = już trwa / minęło)."""
+        s = timezone.now() + timedelta(minutes=minut)
+        Event.objects.filter(pk=self.e.pk).update(start=s, end=s + timedelta(minutes=dlugosc))
+        Assignment.objects.filter(event=self.e).update(start=s, end=s + timedelta(minutes=dlugosc))
+
+    def test_meldunek_tylko_w_oknie(self):
+        Assignment.objects.filter(pk=self.moje.pk).update(status=AssignmentStatus.ACCEPTED)
+        url = f'/moje/zlecenia/{self.moje.pk}/jestem/'
+        for minut, dlugosc in ((60 * 24 * 2, 120), (121, 120), (-180, 120)):  # 2 dni przed, minutę za wcześnie, po końcu
+            with self.subTest(minut=minut):
+                self._za(minut, dlugosc)
+                self.assertEqual(self.client.post(url).status_code, 302)
+                self.assertFalse(CheckIn.objects.exists())
+                self.assertFalse(self.client.get(f'/moje/zlecenia/{self.moje.pk}/', HTTP_X_INERTIA='true').json()['props']['mozna_meldowac'])
+        self._za(119)  # w oknie
+        self.client.post(url)
+        self.assertEqual(CheckIn.objects.count(), 1)
+
     def test_meldunek_idempotentny_i_odporny_na_smieci(self):
         Assignment.objects.filter(pk=self.moje.pk).update(status=AssignmentStatus.ACCEPTED)
+        self._za(30)
         for dane in ({'lat': 'abc', 'lng': '999'}, {'lat': 54.1, 'lng': 18.2}):
             self.client.post(f'/moje/zlecenia/{self.moje.pk}/jestem/', dane, content_type='application/json')
         c = CheckIn.objects.get(assignment=self.moje)
@@ -93,6 +113,7 @@ class TelefonTestCase(TestCase):
 
     def test_stary_meldunek_bez_osoby_przy_przydziale_osobistym(self):
         Assignment.objects.filter(pk=self.moje.pk).update(status=AssignmentStatus.ACCEPTED)
+        self._za(30)
         CheckIn.objects.create(assignment=self.moje)  # rekord sprzed migracji (animator=None)
         self.client.post(f'/moje/zlecenia/{self.moje.pk}/jestem/')
         self.assertEqual(CheckIn.objects.filter(assignment=self.moje).count(), 1)

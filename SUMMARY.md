@@ -93,5 +93,16 @@
 - SSH na `zespol-prod` z sesji agenta zablokowany przez klasyfikator — Konrad wdrożył jedną komendą `! ssh …`
   (backup + pull + deploy prod + demo); potem obchód demo z zewnątrz (Playwright) i zamknięcie zadań.
 ### Następne kroki
-- Nowa luka #895: serwer nie sprawdza okna czasowego meldunku.
+- #895 zrobione w tej samej sesji (niżej).
 
+## Sesja 2026-11-30 (#895 okno meldunku)
+### Zrobiono
+- `Assignment.okno_meldunku()` + `MELDUNEK_PRZED_MIN` (env, domyślnie 120): `melduje()` poza oknem nic nie zapisuje
+  i pokazuje komunikat; ten sam warunek dla przycisku (`mozna_meldowac`) i obecności na karcie koordynatora.
+- Test negatywny: 2 dni przed, minutę za wcześnie, po końcu = brak meldunku; 119 min przed = jest. Testy 87/87.
+### Zadziałało
+- Jedna funkcja na modelu zamiast trzech kopii warunku „start − 2 h” (telefon, zapis, panel).
+### Nie zadziałało
+- Stare testy meldowały się 2 dni przed startem — przechodziły tylko dzięki luce; dostały `_za(minut)`.
+### Następne kroki
+- Wdrożenie (bez migracji): `! ssh zespol-prod 'cd /opt/zespol && git pull && deploy/deploy.sh && deploy/deploy.sh demo'`.
