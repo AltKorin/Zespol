@@ -131,3 +131,17 @@
 - Wdrożone (kopia bazy przed migracjami), demo z blokadą poczty (f4b536e); Konrad włączył portal na produkcji
   (`PORTAL_ORGANIZATORA=True`). Sprawdzone z zewnątrz: /portal/logowanie/ 200, linki https (redirect_uri OIDC).
 - #896 (pola 14 px w panelu), #897 (mail do hotelu o potwierdzeniu obsady).
+
+## Sesja 2026-11-30 (zaproszenia i wykaz współpracy)
+### Zrobiono
+- Zasady współpracy (dwa dokumenty Claude Docs, #898) — Konrad: na razie niepotrzebne, odłożone.
+- Zaproszenie do portalu zamiast suchego linku: treść zależy od tego, czy osoba już była w portalu.
+- Organizatorzy jako wykaz współpracy: status „Współpraca” na górze (kluczowi, aktywni), kolumna „W portalu”,
+  „Zaproś” z wypełnionym klientem. Testy 103 → 106.
+### Zadziałało
+- Mutacja (bez `distinct`) wywraca test wykazu: złączenie wydarzeń z osobami dublowało liczbę wydarzeń.
+### Nie zadziałało
+- „zapraszamy {nazwa}” — nazwa bez odmiany brzmi źle („zapraszamy Anna Nowak”) → „dostęp dla: {nazwa}”.
+- Długi tekst w kolumnie „W portalu” łamał się na 5 linii, a „Zaproś do portalu” wypychał „Usuń” poza kartę → skrócone.
+### Następne kroki
+- Wdrożenie (bez migracji). Opcjonalnie: eksport wykazu do CSV, filtr „tylko współpracujący”.

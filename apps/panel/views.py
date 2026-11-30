@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
-from django.db.models import Count, Q
+from django.db.models import Case, Count, IntegerField, Max, Q, When
 from django.http import Http404, HttpResponseNotAllowed, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
@@ -22,7 +22,7 @@ from apps.events.forms import EventForm
 from apps.events.models import Assignment, AssignmentStatus, Equipment, EquipmentBooking, Event, EventStatus
 from apps.ops import queries
 from apps.ops.decorators import staff_required
-from apps.organizers.models import Organizer, OsobaOrganizatora
+from apps.organizers.models import Organizer, OrganizerStatus, OsobaOrganizatora
 from apps.portal import services as portal
 from apps.teams.models import Skill, Team
 from apps.zapytania.models import Zapytanie
@@ -73,13 +73,28 @@ def _odmiana(n, jeden, kilka, wiele):
     return usuwanie._l(n, jeden, kilka, wiele)
 
 
+KOLEJNOSC_STATUSU = Case(*(When(status=s, then=i) for i, s in enumerate(
+    [OrganizerStatus.KEY, OrganizerStatus.ACTIVE, OrganizerStatus.NEW, OrganizerStatus.DORMANT])), output_field=IntegerField())
+
+
+def _w_portalu(o):
+    if not o.osob:
+        return '—'
+    if not o.ostatnio:  # krótko: kolumna w tabeli nie może się łamać na pięć linii
+        return usuwanie._l(o.osob, 'zaproszona', 'zaproszone', 'zaproszonych')
+    return f'{o.osob} · ostatnio {timezone.localtime(o.ostatnio):%d.%m}'
+
+
 def _organizatorzy(q):
-    qs = Organizer.objects.annotate(n=Count('events')).order_by('name')
+    """Wykaz klientów: najpierw kluczowi i aktywni (współpraca), uśpieni na końcu; kto z obiektu jest w portalu."""
+    qs = Organizer.objects.annotate(n=Count('events', distinct=True), osob=Count('osoby', distinct=True),
+                                    ostatnio=Max('osoby__ostatnio'), kolejnosc=KOLEJNOSC_STATUSU).order_by('kolejnosc', 'name')
     if q:
         qs = qs.filter(Q(name__icontains=q) | Q(city__icontains=q) | Q(contact_person__icontains=q))
-    return ['Nazwa', 'Typ', 'Kontakt', 'Miasto', 'Wydarzeń'], [
-        (o, [o.name, o.get_type_display(), ' · '.join(x for x in (o.contact_person, o.phone) if x) or '—',
-             o.city or '—', str(o.n)], o.status == 'dormant') for o in qs]
+    portal_on = settings.PORTAL_ORGANIZATORA
+    return ['Nazwa', 'Typ', 'Współpraca', 'Kontakt', 'Miasto', 'Wydarzeń'] + (['W portalu'] if portal_on else []), [
+        (o, [o.name, o.get_type_display(), o.get_status_display(), ' · '.join(x for x in (o.contact_person, o.phone) if x) or '—',
+             o.city or '—', str(o.n)] + ([_w_portalu(o)] if portal_on else []), o.status == OrganizerStatus.DORMANT) for o in qs]
 
 
 def _kontakty(q):
@@ -93,7 +108,7 @@ def _kontakty(q):
 
 def _po_dodaniu_kontaktu(request, osoba):
     portal.wyslij_link(request, osoba)
-    return f'Dodano: {osoba}. Wysłaliśmy link do portalu na {osoba.email}.'
+    return f'Dodano: {osoba}. Wysłaliśmy zaproszenie do portalu na {osoba.email}.'
 
 
 def _zespoly(q):
@@ -145,12 +160,17 @@ def _rzeczy():
     w = b['wykonawca']
     return {
         'organizatorzy': dict(model=Organizer, form=OrganizerForm, lista=_organizatorzy, tytul='Organizatorzy',
-                              jeden='organizatora', opis='Klienci: hotele, firmy, szkoły, osoby prywatne.',
+                              jeden='organizatora', opis='Klienci: hotele, firmy, szkoły, osoby prywatne. '
+                              'Na górze kluczowi i aktywni — firmy, z którymi współpracujecie (status zmienisz w „Zmień”).',
+                              akcje=lambda o: [{'etykieta': 'Zaproś', 'url': f'/kontakty/nowy/?organizator={o.pk}',
+                                                'get': True}] if settings.PORTAL_ORGANIZATORA else [],
                               linki=[{'href': '/kontakty/', 'etykieta': 'Osoby klientów z dostępem do portalu →'}]
                               if settings.PORTAL_ORGANIZATORA else []),
         'kontakty': dict(model=OsobaOrganizatora, form=OsobaKlientaForm, lista=_kontakty, tytul='Osoby klientów',
                          jeden='osobę', po_dodaniu=_po_dodaniu_kontaktu, flaga='PORTAL_ORGANIZATORA',
-                         akcje=lambda o: [{'etykieta': 'Wyślij link', 'url': f'/kontakty/{o.pk}/link/'}],
+                         z_adresu={'organizator': 'organizer'},
+                         akcje=lambda o: [{'etykieta': 'Wyślij zaproszenie' if o.ostatnio is None else 'Wyślij link',
+                                           'url': f'/kontakty/{o.pk}/link/'}],
                          opis='Recepcja, kierownik, eventy po stronie hotelu: widzą swoje wydarzenia w portalu (link mailem, '
                               'bez hasła). Usunięcie osoby od razu odcina jej dostęp.',
                          linki=[{'href': '/organizatorzy/', 'etykieta': '← Organizatorzy'}]),
@@ -207,6 +227,8 @@ def _wroc_rzeczy(rzecz, r):
 def _form(r, request, **kw):
     if getattr(r['form'], 'potrzebuje_uzytkownika', False):
         kw['uzytkownik'] = request.user
+    if request.method == 'GET' and 'instance' not in kw and r.get('z_adresu'):  # np. /kontakty/nowy/?organizator=5
+        kw['initial'] = {pole: request.GET[p] for p, pole in r['z_adresu'].items() if request.GET.get(p, '').isdigit()}
     return r['form'](dane(request) if request.method == 'POST' else None, **kw)
 
 
@@ -459,8 +481,9 @@ def kontakt_link(request, pk):
     if not settings.PORTAL_ORGANIZATORA:
         raise Http404
     o = get_object_or_404(OsobaOrganizatora.objects.select_related('organizer'), pk=pk)
+    co = 'zaproszenie' if o.ostatnio is None else 'link'
     if portal.wyslij_link(request, o):
-        messages.success(request, f'Wysłano link do portalu: {o.email}.')
+        messages.success(request, f'Wysłano {co} do portalu: {o.email}.')
     else:
         messages.error(request, f'Link do {o.email} wyszedł przed chwilą — sprawdźcie pocztę (także spam).')
     return redirect('/kontakty/')

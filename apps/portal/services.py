@@ -73,17 +73,31 @@ def _mail(temat, tresc, do):
                  reply_to=[settings.KONTAKT_EMAIL] if settings.KONTAKT_EMAIL else None).send()
 
 
+def _tresc_linku(osoba, url, logowanie):
+    """(temat, treść): kto jeszcze nie był w portalu, dostaje zaproszenie; kto był — zwykły link do logowania."""
+    o, dni, marka = osoba.organizer, settings.PORTAL_LINK_DNI, settings.BRAND
+    if osoba.ostatnio is None:
+        return (f'Zaproszenie do portalu {marka} dla {o}',
+                f'Dzień dobry,\n\nzapraszamy do naszego portalu dla hoteli i ośrodków — dostęp dla: {o}. W jednym miejscu:\n\n'
+                f'- zamówicie termin animacji dla dzieci i rodzin,\n'
+                f'- zobaczycie, które terminy są potwierdzone i ilu {biezaca()["wykonawca"]["dopelniacz_mn"]} przyjedzie,\n'
+                f'- napiszecie do koordynatora przy konkretnym wydarzeniu.\n\n'
+                f'Bez hasła i bez zakładania konta — wystarczy kliknąć:\n\n{url}\n\n'
+                f'Link działa {dni} dni. Później wystarczy wpisać ten adres e-mail na stronie {logowanie}\n\n'
+                f'Do zobaczenia,\n{marka}')
+    return (f'{marka}: link do portalu — {o}',
+            f'Dzień dobry,\n\noto nowy link do portalu {o} (wydarzenia, status, wiadomości od koordynatora):\n\n{url}\n\n'
+            f'Link działa {dni} dni.\n\n{marka}')
+
+
 def wyslij_link(request, osoba, teraz=None):
     """Mail z linkiem do portalu. Zwraca False (bez maila), gdy poprzedni wyszedł mniej niż PORTAL_LINK_ODSTEP_MIN temu."""
     teraz = teraz or timezone.now()
     if osoba.link_wyslany and teraz - osoba.link_wyslany < timedelta(minutes=settings.PORTAL_LINK_ODSTEP_MIN):
         return False
     url = request.build_absolute_uri(reverse('portal:wejdz', args=[utworz_link(osoba)]))
-    _mail(f'{settings.BRAND}: wydarzenia w {osoba.organizer}',
-          f'Dzień dobry,\n\npod tym linkiem zobaczy Pani/Pan wydarzenia {biezaca()["zlecenie"]["wielu"]} '
-          f'w {osoba.organizer}, ich status i wiadomości od koordynatora:\n\n{url}\n\n'
-          f'Link działa {settings.PORTAL_LINK_DNI} dni. Później wystarczy wpisać swój e-mail na stronie logowania.\n\n'
-          f'{settings.BRAND}', [osoba.email])
+    temat, tresc = _tresc_linku(osoba, url, request.build_absolute_uri(reverse('portal:logowanie')))
+    _mail(temat, tresc, [osoba.email])
     OsobaOrganizatora.objects.filter(pk=osoba.pk).update(link_wyslany=teraz)
     osoba.link_wyslany = teraz
     return True

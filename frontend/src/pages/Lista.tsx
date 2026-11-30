@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
 type Komorka = string | { tekst: string; kolor: string };
-type Akcja = { etykieta: string; url: string };
+type Akcja = { etykieta: string; url: string; get?: boolean };  // get = zwykły link (np. formularz z wypełnionym polem)
 type Wiersz = { id: number; komorki: Komorka[]; wyciszony: boolean; zmien_url: string; usun_url: string; akcje?: Akcja[] };
 
 const tekst = (k: Komorka) => (typeof k === "string" ? k : k.tekst);
@@ -49,7 +49,9 @@ export default function Lista({ tytul, opis, kolumny, wiersze, dodaj, q, linki =
                   {w.komorki.slice(1).map((k, i) => <Fragment key={i}><dt>{kolumny[i + 1]}</dt><dd className="text-foreground">{tekst(k)}</dd></Fragment>)}
                 </dl>
                 <div className="flex flex-wrap gap-4 pt-1">
-                  {w.akcje?.map((a) => <button key={a.url} type="button" className="text-primary underline" onClick={() => router.post(a.url)}>{a.etykieta}</button>)}
+                  {w.akcje?.map((a) => a.get
+                    ? <Link key={a.url} href={a.url} className="text-primary underline">{a.etykieta}</Link>
+                    : <button key={a.url} type="button" className="text-primary underline" onClick={() => router.post(a.url)}>{a.etykieta}</button>)}
                   <Link href={w.zmien_url} className="text-primary underline">Zmień</Link>
                   <Usun url={w.usun_url} przycisk={<button type="button" className="text-destructive underline">Usuń</button>} />
                 </div>
@@ -75,7 +77,9 @@ export default function Lista({ tytul, opis, kolumny, wiersze, dodaj, q, linki =
                       </td>
                     ))}
                     <td className="px-4 py-2.5 whitespace-nowrap">
-                      {w.akcje?.map((a) => <button key={a.url} type="button" className="mr-3 text-primary hover:underline" onClick={() => router.post(a.url)}>{a.etykieta}</button>)}
+                      {w.akcje?.map((a) => a.get
+                        ? <Link key={a.url} href={a.url} className="mr-3 text-primary hover:underline">{a.etykieta}</Link>
+                        : <button key={a.url} type="button" className="mr-3 text-primary hover:underline" onClick={() => router.post(a.url)}>{a.etykieta}</button>)}
                       <Link href={w.zmien_url} className="mr-3 text-primary hover:underline">Zmień</Link>
                       <Usun url={w.usun_url} przycisk={<button type="button" className="text-destructive hover:underline">Usuń</button>} />
                     </td>

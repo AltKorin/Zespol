@@ -40,6 +40,9 @@ OpenProject: https://projekty.sudomie.pl/projects/zespol/work_packages · docelo
   kontami Django). Osoby klientów: `/kontakty/` (z Organizatorów). Flaga `PORTAL_ORGANIZATORA` = domyślnie `DEMO`
   (demo: włączony + „Wejdź jako hotel”; **prod: włączony 2026-11-30** — `PORTAL_ORGANIZATORA=True` w `/opt/zespol/.env`,
   odpowiedzi hoteli → `KONTAKT_EMAIL=kontakt@sudomie.pl`).
+- **Wykaz współpracy = Organizatorzy:** kolejność Kluczowy → Aktywny → Nowy → Uśpiony (status = „Współpraca”),
+  kolumna „W portalu” (zaproszone / ostatnio), przycisk „Zaproś” → `/kontakty/nowy/?organizator=<id>`. Mail sam
+  wybiera treść: osoba, która nie była w portalu (`ostatnio` puste) → zaproszenie, bywalec → zwykły link.
 - Słownik źródeł zapytań `data/zrodla.json` (nieznane źródło pokazuje się jak jest).
 - Zapytania: `POST /api/zapytania/` (token `ZAPYTANIA_TOKEN`, idempotentne po kluczu) ← chat_proxy sudomie.pl.
 - Konto sudomie (core_sso, flaga `OIDC_ISSUER`), role z Konta wlasciciel/koordynator/wykonawca.

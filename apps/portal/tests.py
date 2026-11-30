@@ -119,6 +119,39 @@ class PortalTestCase(TestCase):
         self.assertEqual(self.client.get('/kontakty/').status_code, 200)
         self.assertTrue(self.client.get(f'/kontakty/{self.ola.pk}/usun/').json()['mozna'])
 
+    def test_zaproszenie_dla_nowej_osoby_link_dla_bywalca(self):
+        self.client.force_login(User.objects.create_user('szef', password='x', role=Role.OWNER))
+        self.client.post(f'/kontakty/{self.ola.pk}/link/')
+        m = mail.outbox[-1]
+        self.assertIn('Zaproszenie do portalu', m.subject)
+        self.assertIn('zamówicie termin', m.body)
+        self.assertIn('/portal/logowanie/', m.body)
+        OsobaOrganizatora.objects.filter(pk=self.ola.pk).update(link_wyslany=None, ostatnio=timezone.now())
+        self.client.post(f'/kontakty/{self.ola.pk}/link/')
+        self.assertIn('link do portalu', mail.outbox[-1].subject)
+        self.assertNotIn('Zaproszenie', mail.outbox[-1].subject)
+
+    def test_zapros_z_wykazu_wypelnia_hotel(self):
+        self.client.force_login(User.objects.create_user('szef', password='x', role=Role.OWNER))
+        pola = {p['nazwa']: p['wartosc'] for p in self.client.get(f'/kontakty/nowy/?organizator={self.mewa.pk}', **I).json()['props']['pola']}
+        self.assertEqual(str(pola['organizer']), str(self.mewa.pk))
+        for zle in ('abc', '1 OR 1=1', ''):  # śmieci w adresie: pusty formularz, nie 500
+            self.assertEqual(self.client.get(f'/kontakty/nowy/?organizator={zle}').status_code, 200)
+
+    def test_wykaz_wspolpracy(self):
+        self.client.force_login(User.objects.create_user('szef', password='x', role=Role.OWNER))
+        Organizer.objects.filter(pk=self.obcy.pk).update(status='key')
+        Organizer.objects.filter(pk=self.mewa.pk).update(status='dormant')
+        OsobaOrganizatora.objects.create(organizer=self.mewa, imie='Kierownik', email='k@mewa.pl', ostatnio=timezone.now())
+        p = self.client.get('/organizatorzy/', **I).json()['props']
+        self.assertIn('W portalu', p['kolumny'])
+        nazwy = [w['komorki'][0] for w in p['wiersze']]
+        self.assertLess(nazwy.index('Hotel Obcy'), nazwy.index('Hotel Mewa'))  # kluczowy przed uśpionym
+        mewa = next(w for w in p['wiersze'] if w['komorki'][0] == 'Hotel Mewa')
+        self.assertTrue(mewa['komorki'][-1].startswith('2 · ostatnio '))
+        self.assertEqual(mewa['komorki'][5], '1')  # wydarzenia liczone raz mimo złączenia z osobami
+        self.assertEqual(mewa['akcje'][0]['url'], f'/kontakty/nowy/?organizator={self.mewa.pk}')
+
     def test_animator_nie_zarzadza_osobami_klientow(self):
         self.client.force_login(User.objects.create_user('a', password='x', role=Role.ANIMATOR))
         self.assertEqual(self.client.get('/kontakty/').status_code, 403)
