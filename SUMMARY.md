@@ -34,3 +34,21 @@
 ### Następne kroki
 - Publikacja czeka na decyzję Konrada (lista kroków w HANDOFF). Poza tym: ewentualne zgrupowanie menu koordynatora
   (11 pozycji zawija się na 2 linie), mapowanie źródła zapytania na przyjazną nazwę.
+
+## Sesja 2026-11-30 (publikacja)
+### Zrobiono
+- GitHub AltKorin/Zespol (publiczne) + CI (testy z Postgresem, migracje, frontend, Docker) — zielone.
+- LXC 115 (skrypt dla Konrada + skrypt dokończenia), produkcja i demo w Dockerze, tunele, konto właściciela, kopie.
+- chat_proxy na GoDaddy z przekazywaniem zapytań; test e2e na produkcji udany.
+- sudomie.pl: formularz na animacje, Zespół w produktach / stopkach / open-source / czacie (wypchnięte).
+### Zadziałało
+- Sekrety generowane na serwerze i przekazywane strumieniem ssh → ssh (token nigdy w czacie).
+- Skrypt dokończenia idempotentny z ControlMaster (hasło raz) i ServerAlive (długa instalacja Dockera).
+### Nie zadziałało
+- Pierwszy skrypt LXC: „Connection closed” w trakcie cichej instalacji Dockera (brak keepalive).
+- demo.zespol.sudomie.pl — brak certyfikatu (Universal SSL jeden poziom) → zespol-demo.sudomie.pl.
+- chat_proxy → panel 403: Cloudflare 1010 na `Python-urllib` → własny User-Agent.
+- Konto: commit cudzych zmian i push zablokowane przez klasyfikator (słusznie) — produkt zespol czeka.
+- Pusty crontab: `grep -v` bez dopasowań + `set -e` w podpowłoce zjadło wpis — `|| true`.
+### Następne kroki
+- Konrad: rezerwacja DHCP dla LXC 115, decyzja o Koncie (zmiany sitemap), hasło no-reply do `.env`.

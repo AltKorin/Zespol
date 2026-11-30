@@ -3,11 +3,23 @@
 OpenProject: https://projekty.sudomie.pl/projects/zespol/work_packages · docelowo https://zespol.sudomie.pl
 (+ demo https://zespol-demo.sudomie.pl) · licencja MIT · repo docelowe GitHub `AltKorin/Zespol` (NIEUTWORZONE).
 
-## Stan na 2026-11-30: aplikacja gotowa lokalnie, NIEOPUBLIKOWANA (czeka na „publikuj” od Konrada, #873)
-- Konrad: „najpierw całość, potem publikacja”. Wszystko poza publikacją zrobione: #865–#872, #874 zamknięte.
-- Testy 76/76, obchód przeglądarką 1440/390 px bez błędów, obraz Dockera zbudowany i uruchomiony lokalnie (healthy,
-  https za proxy, whitenoise, cron). Audyt dodaj/zmień/usuń: `docs-weryfikacja.md` — bez dziur.
-- Demo dla Magdy (animatorzy.sudomie.pl, `~/Claude/Agencja Animatorska`) zostaje nietknięte.
+## NA ŻYWO od 2026-11-30 ~01:20
+- **https://zespol.sudomie.pl** (produkcja, pusta — dane wpisuje Konrad) i **https://zespol-demo.sudomie.pl**
+  (`DEMO=True`, reset co godzinę). Kod: https://github.com/AltKorin/Zespol (publiczne, CI zielone).
+- Serwer: LXC **115** `zespol` na proxmox-hp, IP **192.168.1.83** (DHCP — rezerwacja na routerze do zrobienia przez
+  Konrada), alias `zespol-prod`, klucz `~/.ssh/id_ed25519_zespol`, katalog `/opt/zespol` (git clone z GitHuba).
+  Projekty compose: `zespol` (.env, :8096) i `zespol-demo` (.env.demo, :8098). Konto właściciela `konrad` — hasło
+  w `/root/zespol-konta.txt` (600). Kopia bazy: cron LXC 03:20 → `/opt/zespol/deploy/backups/` (700, 14 dni).
+- Tunele (z terminala, własny `tunnel login`, cert w `/root/.cloudflared/cert.pem` 600): `zespol`
+  8c6e70b6-974e-4ea4-8f30-d8fac9b7776d, `zespol-demo` 5c007035-aeb3-45fd-af33-5831b88e0f00; config w
+  `deploy/cloudflared*/` (uid 65532, 400).
+- Zapytania ze strony działają produkcyjnie (test e2e 2026-11-30: formularz → chat_proxy → panel; testowe zapytanie
+  usunięte). chat_proxy na GoDaddy ma `ZESPOL_API_URL` + `ZESPOL_API_TOKEN` (= `ZAPYTANIA_TOKEN` z `/opt/zespol/.env`).
+- Aktualizacja: `ssh zespol-prod 'cd /opt/zespol && git pull && deploy/deploy.sh && deploy/deploy.sh demo'`.
+- Otwarte: Konto sudomie (commit `5f62835` w ~/Claude/Konto lokalnie — push/konto-prod zablokowane przez klasyfikator;
+  w Koncie cudze niezatwierdzone zmiany sitemap), maile z no-reply (hasło skrzynki do `.env` przez `read -rs` — dziś
+  `EMAIL_HOST` puste, przypomnienia o fakturach lądują w logu), sudomie.pl buduje stronę produktu przy publikacji 7:00.
+- Demo dla Magdy (animatorzy.sudomie.pl) nietknięte.
 
 ## Co jest
 - Koordynator (React): Pulpit, Zapytania, Wydarzenia (+karta: obsada ze stawką, sprzęt, wiadomości, raport),
@@ -21,29 +33,6 @@ OpenProject: https://projekty.sudomie.pl/projects/zespol/work_packages · docelo
   nie robimy podziału na firmy w jednej bazie).
 - Kolory: Słownik Kolorów nr 193 (s. 124) jak animacje.sudomie.pl.
 
-## Publikacja — postęp 2026-11-30 (Konrad: „działaj”)
-- ✅ GitHub: https://github.com/AltKorin/Zespol (publiczne, CI zielone: testy z Postgresem, migracje, frontend, Docker).
-- ✅ chat_proxy na GoDaddy (kopia `chat_proxy.py.bak-20261130-zespol`, restart OK, 422 na złe szczegóły = nowy kod).
-  `ZESPOL_API_URL`/`ZESPOL_API_TOKEN` jeszcze NIEUSTAWIONE (czekają na serwer).
-- ✅ sudomie.pl `ce20aab` wypchnięty (formularz „Zapytaj o termin”) — publikacja timerem 7:00 / ręcznym startem.
-- ⏳ LXC: skrypt dla Konrada `deploy/lxc-zespol.sh` (poza repo; agent nie dostaje hypervisora).
-- ⏳ Konto: commit `5f62835` (produkty.json + zespol) LOKALNIE — push i dostęp do konto-prod zablokowane przez
-  klasyfikator (w Koncie leżą cudze niezatwierdzone zmiany sitemap). Logowanie przez Konto opcjonalne (flaga).
-- ⏳ sudomie.pl `02908ff` (produkty, stopki, /open-source/, czat) LOKALNIE — push po uruchomieniu zespol.sudomie.pl,
-  potem ponowne wgranie chat_proxy (wiersz o Zespole). Stopki zapisane lokalnie w Grafik 85f895e, HotelAgenda 243b41a,
-  Kalendarz 72fcd56, FoodCost 9fca5af — pojadą z ich najbliższym wdrożeniem.
-
-## Publikacja — lista kroków
-1. GitHub: `gh repo create AltKorin/Zespol --public`, push `main` (sprawdzić, że `.env*`, `deploy/cloudflared*/` poza repo).
-2. Serwer: LXC na ProxMox (najpierw sprawdzić zapełnienie puli LVM — 83% przy ostatnim pomiarze), `git clone`,
-   `.env` + `.env.demo`, tunele `zespol` i `zespol-demo` (własny `cloudflared tunnel login`), `deploy/deploy.sh`,
-   `deploy/deploy.sh demo`, `createsuperuser`, kopia w cronie hosta (`deploy/backup.sh`).
-3. Konto sudomie: wpis `zespol` w `~/Claude/Konto/produkty.json` (role wlasciciel/koordynator/wykonawca) + klient OIDC.
-   UWAGA: w Koncie leżą cudze niezatwierdzone zmiany (config/urls.py, konto/views.py) — nie commitować ich przy okazji.
-4. sudomie.pl: commit `ce20aab` (formularz „Zapytaj o termin” + chat_proxy → Zespół) NIE wypchnięty.
-   Push uruchamia publikację; chat_proxy wgrać na GoDaddy z kopią `.bak`, ustawić `ZESPOL_API_URL` / `ZESPOL_API_TOKEN`.
-5. Strona produktu na sudomie.pl (/produkty/, /open-source/, czat) z UTM na linkach przychodzących — #873.
-
 ## Lokalnie
 ```sh
 docker compose up -d postgres            # 127.0.0.1:5434 (5432 Kelnerska, 5433 demo animatorów)
@@ -54,6 +43,10 @@ VITE_DEV=0 .venv/bin/python manage.py runserver 127.0.0.1:8031   # koordynator /
 ```
 
 ## Gotcha
+- **Cloudflare Universal SSL obejmuje jeden poziom** (`*.sudomie.pl`): `demo.zespol.sudomie.pl` → TLS handshake
+  failure. Demo pod `zespol-demo.sudomie.pl`.
+- **Cloudflare 1010** (Browser Integrity Check) blokuje User-Agent `Python-urllib` — chat_proxy wysyła własny UA.
+- GoDaddy: `cloudlinux-selector set --env-vars` ZASTĘPUJE wszystkie zmienne aplikacji — scalać z `get` (Python 3.6!).
 - Layout Inertii nie może się nazywać `inertia.html` (przesłania szablon pakietu → pusty ekran). Jest `panel.html`.
 - Po `npm run build` restart `runserver` (django-vite trzyma manifest w pamięci → 404 na CSS/JS).
 - `sr-only` (absolute) w tabeli przewijanej poziomo rozpycha stronę na telefonie — kontener musi mieć `relative`.
