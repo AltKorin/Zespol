@@ -63,9 +63,10 @@ SSO_KOMUNIKATY = {
 }
 
 # ── Poczta ────────────────────────────────────────────────────────────────────
-# Bez EMAIL_HOST maile lądują w konsoli — bezpieczne na demo, do nikogo nie dzwoni.
+# Bez EMAIL_HOST maile lądują w konsoli. Demo NIGDY nie wysyła prawdziwej poczty, nawet z EMAIL_HOST w env:
+# odwiedzający może dodać osobę klienta z dowolnym adresem → spam z no-reply@sudomie.pl.
 EMAIL_HOST = os.environ.get('EMAIL_HOST', '')
-if EMAIL_HOST:
+if EMAIL_HOST and not DEMO:
     EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
     EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '465'))
     # mail.sudomie.pl:465 = SSL (CLAUDE.md: poczta systemowa rodziny sudomie); 587 = STARTTLS

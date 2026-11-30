@@ -78,6 +78,8 @@ VITE_DEV=0 .venv/bin/python manage.py runserver 127.0.0.1:8031   # koordynator /
   albo sprawdzić szerokość (font systemowy na Macu/iPhonie jest szerszy niż w Chromium na Linuksie).
 - Menu w `popover`: link do bieżącej strony nie przemontowuje Layoutu → `zamknijPopover` na kliknięciu.
 - Kalendarz: rok spoza 2000–2100 = bieżący (rok 9999 + 7 dni → OverflowError → 500, łapane w obu widokach).
+- Demo nigdy nie wysyła prawdziwej poczty (`EMAIL_HOST and not DEMO` w settings) — odwiedzający może dodać osobę
+  klienta z dowolnym adresem; bez tej blokady demo byłoby bramką spamu z no-reply@sudomie.pl.
 - Portal: każde żądanie sprawdza `OsobaOrganizatora.klucz` z sesji — `uniewaznij()` albo usunięcie osoby odcina od razu.
   GET linku `/portal/wejdz/<token>/` tylko pokazuje przycisk (skanery poczty hoteli otwierają linki), loguje POST.
 - Pola formularzy w panelu mają `text-sm` (14 px) → iOS powiększa stronę przy wpisywaniu; portal ma `POLE_PORTALU`

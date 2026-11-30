@@ -124,6 +124,8 @@
 - GET linku = przycisk, POST = logowanie — odporne na skanery linków w poczcie firmowej.
 - Mutacja serwisu (cudze wydarzenia) wywraca test izolacji — test naprawdę pilnuje.
 ### Nie zadziałało
+- Po wdrożeniu: „Wyślij link” na demo zgłosił wysłanie maila. SMTP jest tylko w .env produkcji, ale demo pozwala
+  każdemu dodać osobę z dowolnym adresem → wymuszony backend konsolowy przy DEMO=True (niezależnie od env).
 - Komunikat unikalności e-maila jako osobna migracja — scalone w jedną przed wdrożeniem (migracje nie były nigdzie puszczone).
 ### Następne kroki
 - Wdrożenie (migracje organizers.0002, comms.0002 → kopia bazy). Na prod portal wyłączony, dopóki Konrad nie doda
