@@ -104,5 +104,7 @@
 - Jedna funkcja na modelu zamiast trzech kopii warunku „start − 2 h” (telefon, zapis, panel).
 ### Nie zadziałało
 - Stare testy meldowały się 2 dni przed startem — przechodziły tylko dzięki luce; dostały `_za(minut)`.
+- CI: Hypothesis znalazł w `tydzien_bloki` (#886) top + height = 100,01 % (osobne `round()`); lokalnie losowanie
+  trafiło dobrze. Poprawka: height ≤ round(100 − top); przypadek z CI dopisany jako `@example`.
 ### Następne kroki
 - Wdrożenie (bez migracji): `! ssh zespol-prod 'cd /opt/zespol && git pull && deploy/deploy.sh && deploy/deploy.sh demo'`.

@@ -175,7 +175,8 @@ def tydzien_bloki(wydarzenia, day_start, day_end, min_wysokosc=3.0):
         tory[tor] = max(tory[tor], koniec)
         top = min(pct(start, start), 100 - min_wysokosc)
         height = max(min(pct(koniec, start), 100) - top, min_wysokosc)
-        bloki.append({**dane, 'top': round(top, 2), 'height': round(min(height, 100 - top), 2), 'tor': tor})
+        top = round(top, 2)  # height ograniczone do reszty osi PO zaokrągleniu top (osobne round() dawało 100,01 — Hypothesis)
+        bloki.append({**dane, 'top': top, 'height': min(round(height, 2), round(100 - top, 2)), 'tor': tor})
     for b in bloki:
         b['torow'] = len(tory)
     return bloki

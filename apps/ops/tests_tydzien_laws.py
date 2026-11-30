@@ -22,6 +22,7 @@ class PrawaTygodnia(SimpleTestCase):
     @given(st.lists(wydarzenie, max_size=12), st.integers(0, 12), st.integers(13, 24))
     @example([(DZIEN + timedelta(hours=23), DZIEN + timedelta(hours=26))], 8, 21)  # po północy i poza osią
     @example([(DZIEN + timedelta(hours=5), DZIEN + timedelta(hours=6))], 8, 21)    # przed osią
+    @example([(DZIEN + timedelta(minutes=402), DZIEN + timedelta(minutes=1260))], 5, 21)  # CI: top+height = 100,01
     def test_bloki_na_osi_i_bez_kolizji_torow(self, wyd, h0, h1):
         bloki = tydzien_bloki([(s, k, {'i': i}) for i, (s, k) in enumerate(wyd)], h0, h1)
         self.assertEqual(len(bloki), len(wyd))
