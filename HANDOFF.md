@@ -1,7 +1,7 @@
 # HANDOFF — Zespół (pierwsza branża: Animatorzy)
 
 OpenProject: https://projekty.sudomie.pl/projects/zespol/work_packages · docelowo https://zespol.sudomie.pl
-(+ demo https://demo.zespol.sudomie.pl) · licencja MIT · repo docelowe GitHub `AltKorin/Zespol` (NIEUTWORZONE).
+(+ demo https://zespol-demo.sudomie.pl) · licencja MIT · repo docelowe GitHub `AltKorin/Zespol` (NIEUTWORZONE).
 
 ## Stan na 2026-11-30: aplikacja gotowa lokalnie, NIEOPUBLIKOWANA (czeka na „publikuj” od Konrada, #873)
 - Konrad: „najpierw całość, potem publikacja”. Wszystko poza publikacją zrobione: #865–#872, #874 zamknięte.

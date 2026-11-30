@@ -62,7 +62,7 @@ Bez nginx: statyczne pliki serwuje whitenoise (nazwy z hashem, cache na rok), wi
 
 ```sh
 cp .env.example .env.demo
-# w .env.demo: DEMO=True, ALLOWED_HOSTS=demo.zespol.sudomie.pl, CSRF_TRUSTED_ORIGINS=https://demo.zespol.sudomie.pl,
+# w .env.demo: DEMO=True, ALLOWED_HOSTS=zespol-demo.sudomie.pl, CSRF_TRUSTED_ORIGINS=https://zespol-demo.sudomie.pl,
 # DB_HOST_PORT=127.0.0.1:5435, HTTP_PORT=127.0.0.1:8098, ENV_FILE=.env.demo, TUNEL_DIR=./deploy/cloudflared-demo,
 # EMAIL_HOST= (puste — demo nie wysyła maili), ZAPYTANIA_TOKEN= (puste)
 deploy/deploy.sh demo                          # projekt compose zespol-demo, osobna baza, zasiewa dane przykładowe
@@ -99,4 +99,5 @@ Sprawdzenie: `curl -X POST https://zespol.sudomie.pl/api/zapytania/` → 401 (en
 | `web` unhealthy, w logach `DisallowedHost` | literówka w `ALLOWED_HOSTS` (localhost dla healthchecka jest dodawany sam) |
 | pętla przekierowań | proxy nie wysyła `X-Forwarded-Proto: https` |
 | POST z panelu → 403 | `CSRF_TRUSTED_ORIGINS` bez `https://` albo z innym adresem |
+| TLS „handshake failure” na `demo.zespol.sudomie.pl` | darmowy certyfikat Cloudflare obejmuje jeden poziom (`*.sudomie.pl`) — demo pod `zespol-demo.sudomie.pl` |
 | druga instalacja nadpisuje pierwszą | brak `-p zespol-demo` / `--env-file .env.demo` (używaj `deploy/deploy.sh demo`) |
