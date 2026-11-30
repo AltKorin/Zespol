@@ -19,3 +19,4 @@ deploy/cloudflared*/
 deploy/backups/
 deploy/lxc-zespol.sh
 deploy/lxc-zespol-dokoncz.sh
+deploy/poczta-z-konta.sh
