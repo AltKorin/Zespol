@@ -128,6 +128,6 @@
   każdemu dodać osobę z dowolnym adresem → wymuszony backend konsolowy przy DEMO=True (niezależnie od env).
 - Komunikat unikalności e-maila jako osobna migracja — scalone w jedną przed wdrożeniem (migracje nie były nigdzie puszczone).
 ### Następne kroki
-- Wdrożenie (migracje organizers.0002, comms.0002 → kopia bazy). Na prod portal wyłączony, dopóki Konrad nie doda
-  `PORTAL_ORGANIZATORA=True` do `/opt/zespol/.env`.
+- Wdrożone (kopia bazy przed migracjami), demo z blokadą poczty (f4b536e); Konrad włączył portal na produkcji
+  (`PORTAL_ORGANIZATORA=True`). Sprawdzone z zewnątrz: /portal/logowanie/ 200, linki https (redirect_uri OIDC).
 - #896 (pola 14 px w panelu), #897 (mail do hotelu o potwierdzeniu obsady).

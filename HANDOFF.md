@@ -38,7 +38,8 @@ OpenProject: https://projekty.sudomie.pl/projects/zespol/work_packages · docelo
 - **Portal organizatora (#889)** — `apps/portal`, spec `docs/portal-organizatora.md`: hotel widzi swój sezon, zamawia
   termin (→ Zapytania, źródło `portal`), pisze przy wydarzeniu. Logowanie linkiem mailem (bez hasła, osoby NIE są
   kontami Django). Osoby klientów: `/kontakty/` (z Organizatorów). Flaga `PORTAL_ORGANIZATORA` = domyślnie `DEMO`
-  (demo: włączony + „Wejdź jako hotel”; **prod: wyłączony do decyzji Konrada** → `PORTAL_ORGANIZATORA=True` w `.env`).
+  (demo: włączony + „Wejdź jako hotel”; **prod: włączony 2026-11-30** — `PORTAL_ORGANIZATORA=True` w `/opt/zespol/.env`,
+  odpowiedzi hoteli → `KONTAKT_EMAIL=kontakt@sudomie.pl`).
 - Słownik źródeł zapytań `data/zrodla.json` (nieznane źródło pokazuje się jak jest).
 - Zapytania: `POST /api/zapytania/` (token `ZAPYTANIA_TOKEN`, idempotentne po kluczu) ← chat_proxy sudomie.pl.
 - Konto sudomie (core_sso, flaga `OIDC_ISSUER`), role z Konta wlasciciel/koordynator/wykonawca.
