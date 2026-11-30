@@ -147,6 +147,18 @@ class Assignment(models.Model):
         who = self.animator or self.team or '—'
         return f'{self.event} — {who} ({self.get_status_display()})'
 
+    def obecnosc(self):
+        """[(osoba, czas meldunku albo None)]: osoba z przydziału albo aktywni członkowie zespołu.
+        Stary meldunek bez osoby (animator=None) liczy się tylko przy przydziale osobistym."""
+        meldunki = {c.animator_id: c.at for c in self.checkins.all()}
+        if self.animator_id:
+            return [(self.animator, meldunki.get(self.animator_id) or meldunki.get(None))]
+        osoby = [m.animator for m in self.team.memberships.all() if m.left_at is None] if self.team else []
+        return [(u, meldunki.get(u.pk)) for u in osoby]
+
+    def meldunek_dla(self, user):
+        return dict((u.pk, at) for u, at in self.obecnosc()).get(user.pk)
+
     def save(self, *args, **kwargs):
         self.start = self.event.start
         self.end = self.event.end
@@ -154,7 +166,11 @@ class Assignment(models.Model):
 
 
 class CheckIn(models.Model):
+    """Meldunek jednej osoby na miejscu. animator=None tylko w starych rekordach (sprzed 2026-11-30), gdy meldunek
+    wisiał na przydziale bez wskazania osoby — przy przydziale osobistym to ta osoba, przy zespołowym nie wiadomo kto."""
     assignment = models.ForeignKey(Assignment, on_delete=models.CASCADE, related_name='checkins')
+    animator = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+                                 related_name='checkins', verbose_name='kto')
     at = models.DateTimeField(auto_now_add=True)
     lat = models.FloatField(null=True, blank=True)
     lng = models.FloatField(null=True, blank=True)
@@ -163,6 +179,7 @@ class CheckIn(models.Model):
         verbose_name = 'check-in'
         verbose_name_plural = 'check-iny'
         ordering = ['-at']
+        constraints = [models.UniqueConstraint(fields=['assignment', 'animator'], name='meldunek_raz_na_osobe')]
 
     def __str__(self):
         return f'{self.assignment} — {self.at:%H:%M}'

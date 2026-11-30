@@ -1,7 +1,7 @@
 # Weryfikacja — Zespół (Animatorzy)
 
-Stan na 2026-11-29. Testy: `.venv/bin/python manage.py test` → 76/76 (prawa + Hypothesis, testy negatywne,
-uprawnienia). Obchód w przeglądarce 1440 i 390 px: bez błędów JS i bez poziomego przewijania.
+Stan na 2026-11-30. Testy: `.venv/bin/python manage.py test` → 86/86 (prawa + Hypothesis, testy negatywne,
+uprawnienia). Obchód w przeglądarce 1440, 1280 i 390 px: bez błędów JS i bez poziomego przewijania, nagłówek w jednej linii.
 
 ## Audyt: rzecz × lista / dodaj / zmień / usuń w panelu klienta
 
@@ -24,13 +24,17 @@ nie znikają — dostają akcję zastępczą (kolumna „Usuń”).
 | Wypłata | ✓ | ✓ ręcznie (zwykle sama co miesiąc) | ✓ przed zatwierdzeniem | ✓ przed zatwierdzeniem; potem zostaje | Rozliczenia → Wypłaty |
 | Niedostępność (telefon wykonawcy) | ✓ | ✓ | ✓ | ✓ | Telefon → Dostępność |
 | Raport po wydarzeniu (telefon) | ✓ na karcie wydarzenia | ✓ | ✓ (ponowne otwarcie formularza) | — (część rozliczenia; poprawia się treść) | Telefon → zlecenie |
+| Meldunek na miejscu (telefon, per osoba) | ✓ karta wydarzenia („na miejscu 9:58” / „jeszcze nie ma”), telefon → Mój zespół | ✓ „Jestem na miejscu” (raz na osobę) | — | — | Telefon → zlecenie |
 
-Brak dziur. Dwa świadome „—”: wiadomość (zapis rozmowy) i raport (dokument rozliczeniowy, poprawialny).
+Brak dziur. Trzy świadome „—”: wiadomość (zapis rozmowy), raport (dokument rozliczeniowy, poprawialny) i meldunek
+(zdarzenie z godziną i miejscem — dowód obecności, nie rzecz do edycji).
 
 ## Bezpieczeństwo — sprawdzone testem
 
 - Panel koordynatora: animator dostaje 403 na każdym ekranie i akcji (`apps/panel/tests.py`).
 - Telefon: cudze zlecenie i cudza niedostępność = 404; GET nie zmienia stanu (`apps/mobile/tests.py`).
+- Meldunek: osoba spoza zespołu = 404; podwójny klik = jeden rekord (`UniqueConstraint(assignment, animator)`).
+- Kalendarz: zły `od` / `rok` (w tym 9999-12-31 — wcześniej OverflowError → 500) = bieżący tydzień / miesiąc.
 - Przekierowania `next` / `wroc` tylko w obrębie serwisu.
 - API zapytań: token (`hmac.compare_digest`), limit 20 kB, zły JSON = 400, pusty token = brak endpointu.
 - Instalacja demo: reset i wejście jednym kliknięciem działają tylko przy `DEMO=True` (`apps/ops/tests_demo.py`).
@@ -60,3 +64,9 @@ niż nowe połączenie; książka sprawdzona przy doborze palety animacje.sudomi
 - `autofill-sign-in-form` — logowanie: `autocomplete="username"` / `"current-password"`, bez autokorekty.
 - `efficient-background-processing` (wniosek: prościej) — odświeżanie spraw na pulpicie wstrzymane na schowanej karcie.
 - Atrybuty `autocomplete` / `inputmode` / `type="tel|email|date"` w formularzach panelu i na animacje.sudomie.pl.
+- `navbar` — menu koordynatora: jedna nawigacja, przycisk + natywny `popover` (nie `<details>`), `aria-current="page"`;
+  linki zostają w kolejności Tab (bez `role="menu"`).
+- `content-first-noise-reduction` — nagłówek w jednej linii; rzadkie pozycje (zespoły, umiejętności, sprzęt, wyloguj)
+  pod „Więcej”.
+- `viewport-aware-dropdowns` / Popover i Anchor Positioning (Baseline Newly available) — `@supports
+  selector(:popover-open)`: bez obsługi przycisk znika, lista stoi w linii; bez `anchor()` stały odstęp od góry.

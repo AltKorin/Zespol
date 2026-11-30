@@ -61,6 +61,51 @@ class TelefonTestCase(TestCase):
         self.assertIsNone(c.lat)
         self.assertIsNone(c.lng)
 
+    def _zespolowe_trwa(self):
+        """Przydział zespołowy przyjęty, wydarzenie za godzinę (okno meldunku otwarte)."""
+        s = timezone.now() + timedelta(hours=1)
+        Event.objects.filter(pk=self.e.pk).update(start=s, end=s + timedelta(hours=2))
+        Assignment.objects.filter(pk=self.zespolowe.pk).update(status=AssignmentStatus.ACCEPTED, start=s, end=s + timedelta(hours=2))
+        druga = User.objects.create_user('druga', password='x', role=Role.ANIMATOR)
+        TeamMembership.objects.create(team=self.team, animator=druga, joined_at=timezone.localdate())
+        return druga
+
+    def test_meldunek_zespolowy_per_osoba(self):
+        druga = self._zespolowe_trwa()
+        url = f'/moje/zlecenia/{self.zespolowe.pk}/jestem/'
+        self.client.post(url)
+        self.client.post(url)  # podwójny klik tej samej osoby
+        self.assertEqual(list(CheckIn.objects.filter(assignment=self.zespolowe).values_list('animator', flat=True)), [self.ja.pk])
+        zespol = self.client.get('/moje/zespol/', HTTP_X_INERTIA='true').json()['props']['czlonkowie']
+        self.assertEqual({c['nazwa']: bool(c['meldunek']) for c in zespol}, {str(self.ja): True, str(druga): False})
+        self.client.force_login(druga)  # drugi członek melduje się osobno
+        strona = self.client.get(f'/moje/zlecenia/{self.zespolowe.pk}/', HTTP_X_INERTIA='true').json()['props']
+        self.assertIsNone(strona['meldunek'])
+        self.assertTrue(strona['mozna_meldowac'])
+        self.client.post(url)
+        self.assertEqual(CheckIn.objects.filter(assignment=self.zespolowe).count(), 2)
+
+    def test_meldunek_zespolowy_spoza_zespolu_404(self):
+        self._zespolowe_trwa()
+        self.client.force_login(self.obcy)
+        self.assertEqual(self.client.post(f'/moje/zlecenia/{self.zespolowe.pk}/jestem/').status_code, 404)
+        self.assertFalse(CheckIn.objects.exists())
+
+    def test_stary_meldunek_bez_osoby_przy_przydziale_osobistym(self):
+        Assignment.objects.filter(pk=self.moje.pk).update(status=AssignmentStatus.ACCEPTED)
+        CheckIn.objects.create(assignment=self.moje)  # rekord sprzed migracji (animator=None)
+        self.client.post(f'/moje/zlecenia/{self.moje.pk}/jestem/')
+        self.assertEqual(CheckIn.objects.filter(assignment=self.moje).count(), 1)
+
+    def test_koordynator_widzi_kto_na_miejscu(self):
+        druga = self._zespolowe_trwa()
+        self.client.post(f'/moje/zlecenia/{self.zespolowe.pk}/jestem/')
+        self.client.force_login(User.objects.create_user('szef', password='x', role=Role.OWNER))
+        p = self.client.get(f'/wydarzenia/{self.e.pk}/', HTTP_X_INERTIA='true').json()['props']['przydzialy']
+        obecnosc = next(x['obecnosc'] for x in p if x['id'] == self.zespolowe.pk)
+        self.assertEqual({o['kto']: bool(o['meldunek']) for o in obecnosc}, {str(self.ja): True, str(druga): False})
+        self.assertIsNone(next(x['obecnosc'] for x in p if x['id'] == self.moje.pk))  # nieprzyjęte = bez obecności
+
     def test_raport_dopiero_po_wydarzeniu_i_nastroj_1_do_5(self):
         Assignment.objects.filter(pk=self.moje.pk).update(status=AssignmentStatus.ACCEPTED)
         r = self.client.post(f'/moje/zlecenia/{self.moje.pk}/raport/', {'went_well': 'ok'}, content_type='application/json')

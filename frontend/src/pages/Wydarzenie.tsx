@@ -8,7 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { dzien, godz, wzgledny, zl } from "@/lib/format";
 import type { Wspolne, Wydarzenie as W } from "@/lib/typy";
 
-type Przydzial = { id: number; kto: string; kolor: string | null; status: string; status_nazwa: string; wsparcie: boolean; odpowiedz_do: string; przypomnienia: number; stawka: string };
+type Przydzial = { id: number; kto: string; kolor: string | null; status: string; status_nazwa: string; wsparcie: boolean; odpowiedz_do: string; przypomnienia: number; stawka: string;
+  obecnosc: { kto: string; meldunek: string | null }[] | null };
 type Opcja = { id: number; nazwa: string };
 type Props = {
   w: W & { miejsce: string; uczestnicy: number | null; cena: number | null; notatka_organizatora: string; notatka_wewnetrzna: string; umiejetnosci: string[]; odwolane: boolean; zakonczone: boolean; organizator_id: number };
@@ -83,6 +84,15 @@ export default function Wydarzenie({ w, przydzialy, do_wyboru, sprzet, wiadomosc
                     </>}
                     {["proposed", "accepted"].includes(p.status) && <Button size="sm" variant="ghost" className="text-destructive" onClick={() => post(`/przydzialy/${p.id}/zdejmij/`)}>Zdejmij</Button>}
                   </span>
+                  {p.obecnosc && p.obecnosc.length > 0 && (
+                    <ul className="flex w-full flex-wrap gap-x-4 gap-y-1 text-xs" aria-label={`Na miejscu: ${p.kto}`}>
+                      {p.obecnosc.map((o) => (
+                        <li key={o.kto} className={o.meldunek ? "text-primary" : "text-muted-foreground"}>
+                          {o.kto}: {o.meldunek ? `na miejscu ${godz(o.meldunek)}` : "jeszcze nie ma"}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
               ))}
             </ul>

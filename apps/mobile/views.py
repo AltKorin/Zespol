@@ -71,13 +71,13 @@ def my_shifts(request):
 def shift_detail(request, pk):
     a = moj_przydzial(request.user, pk)
     e = a.event
-    meldunek = a.checkins.order_by('at').first()
+    meldunek = a.meldunek_dla(request.user)
     teraz = timezone.now()
     raport = getattr(e, 'report', None)
     return render(request, 'Zlecenie', {
         'z': {**_karta(a), 'organizator': str(e.organizer), 'notatka': e.organizer_note, 'uczestnicy': e.kids_count,
               'sprzet': [f'{b.equipment.name} × {b.qty}' for b in e.equipment.select_related('equipment')]},
-        'meldunek': timezone.localtime(meldunek.at).isoformat() if meldunek else None,
+        'meldunek': timezone.localtime(meldunek).isoformat() if meldunek else None,
         'mozna_meldowac': a.status == AssignmentStatus.ACCEPTED and not meldunek
                           and e.start - timezone.timedelta(hours=2) <= teraz <= e.end,
         'raport': ('zlozony' if raport and raport.submitted_at else
@@ -124,9 +124,12 @@ def melduje(request, pk):
     a = moj_przydzial(request.user, pk)
     if a.status != AssignmentStatus.ACCEPTED:
         raise Http404
-    if not a.checkins.exists():  # idempotentne: drugi klik nie robi drugiego meldunku
+    if not a.meldunek_dla(request.user):  # idempotentne per osoba; wyścig dwóch klików łapie UniqueConstraint
         d = dane(request)
-        a.checkins.create(lat=_wspolrzedna(d.get('lat'), 90), lng=_wspolrzedna(d.get('lng'), 180))
+        _, nowy = a.checkins.get_or_create(animator=request.user, defaults={
+            'lat': _wspolrzedna(d.get('lat'), 90), 'lng': _wspolrzedna(d.get('lng'), 180)})
+        if not nowy:
+            return redirect('mobile:shift_detail', pk=pk)
         ActivityLog.objects.create(actor=request.user, verb='checked_in', event=a.event, target_repr=str(request.user))
         messages.success(request, 'Zameldowano na miejscu.')
     return redirect('mobile:shift_detail', pk=pk)
@@ -166,17 +169,16 @@ def wiadomosc(request, pk):
 
 @login_required
 def my_team(request):
-    """Dzisiejsze zlecenie zespołowe: kto jest w zespole i czy zespół się zameldował.
-    ponytail: CheckIn wisi na przydziale zespołu, nie na osobie — obecność pokazujemy dla całego zespołu.
-    Rozbicie na osoby = pole CheckIn.animator (OpenProject agencja-animatorska #305)."""
+    """Dzisiejsze zlecenie zespołowe: kto jest w zespole i kto już się zameldował na miejscu."""
     dzis = _moje(request.user).filter(event__start__date=timezone.localdate(), status=AssignmentStatus.ACCEPTED,
                                       team__isnull=False).select_related('team', 'event').first()
     if not dzis:
         return render(request, 'MojZespol', {'dzis': None, 'czlonkowie': []})
-    meldunek = dzis.checkins.order_by('at').first()
+    obecni = dict((u.pk, at) for u, at in dzis.obecnosc())
     return render(request, 'MojZespol', {
-        'dzis': {**_karta(dzis), 'meldunek': timezone.localtime(meldunek.at).isoformat() if meldunek else None},
-        'czlonkowie': [{'nazwa': str(m.animator), 'telefon': m.animator.phone, 'lider': m.is_lead}
+        'dzis': _karta(dzis),
+        'czlonkowie': [{'nazwa': str(m.animator), 'telefon': m.animator.phone, 'lider': m.is_lead,
+                        'meldunek': timezone.localtime(obecni[m.animator_id]).isoformat() if obecni.get(m.animator_id) else None}
                        for m in dzis.team.memberships.filter(left_at__isnull=True).select_related('animator')],
     })
 

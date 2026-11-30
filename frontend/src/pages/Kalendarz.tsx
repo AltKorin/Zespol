@@ -25,6 +25,7 @@ export default function Kalendarz({ rok, miesiac, zespol, tygodnie, poprzedni, n
           <select aria-label="Zespół" value={zespol} onChange={(e) => idz({ zespol: e.target.value })} className="h-9 rounded-md border border-input bg-card px-2 text-sm">
             <option value="">Wszystkie zespoły</option>{zespoly.map((z) => <option key={z.slug} value={z.slug}>{z.nazwa}</option>)}
           </select>
+          <PrzelacznikWidoku widok="miesiac" zespol={zespol} od={rok === new Date().getFullYear() && miesiac === new Date().getMonth() + 1 ? undefined : `${rok}-${String(miesiac).padStart(2, "0")}-01`} />
           <Button variant="outline" onClick={() => idz(poprzedni)} aria-label="Poprzedni miesiąc">←</Button>
           <Button variant="outline" onClick={() => router.get("/kalendarz/", zespol ? { zespol } : {})}>Dziś</Button>
           <Button variant="outline" onClick={() => idz(nastepny)} aria-label="Następny miesiąc">→</Button>
@@ -57,7 +58,30 @@ export default function Kalendarz({ rok, miesiac, zespol, tygodnie, poprzedni, n
   );
 }
 
-function Wpis({ e }: { e: Wydarzenie }) {
+/** Miesiąc / Tydzień — dwa linki (nawigacja, nie zakładki ARIA), bieżący oznaczony aria-current. */
+export function PrzelacznikWidoku({ widok, zespol, od, rok, miesiac }: { widok: "miesiac" | "tydzien"; zespol: string; od?: string; rok?: number; miesiac?: number }) {
+  const z = zespol ? { zespol } : {};
+  const qs = (d: Record<string, string | number | undefined>) => {
+    const p = new URLSearchParams(Object.entries({ ...d, ...z }).filter(([, v]) => v !== undefined).map(([k, v]) => [k, String(v)]));
+    return `/kalendarz/${p.size ? `?${p}` : ""}`;
+  };
+  const opcje = [
+    { id: "miesiac", nazwa: "Miesiąc", href: qs({ rok, miesiac }) },
+    { id: "tydzien", nazwa: "Tydzień", href: qs({ widok: "tydzien", od }) },
+  ];
+  return (
+    <nav aria-label="Widok kalendarza" className="inline-flex rounded-md border bg-card p-0.5">
+      {opcje.map((o) => (
+        <Link key={o.id} href={o.href} aria-current={o.id === widok ? "page" : undefined}
+          className={cn("rounded px-3 py-1 text-sm font-medium", o.id === widok ? "bg-primary text-primary-foreground" : "hover:bg-accent")}>
+          {o.nazwa}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+export function Wpis({ e }: { e: Wydarzenie }) {
   const kolor = e.obsada[0]?.kolor;
   return (
     <Link href={`/wydarzenia/${e.id}/`} title={`${e.tytul} · ${e.organizator}`}

@@ -3,6 +3,7 @@ reguły usuwania w usuwanie.py, opis pól formularzy w formularze.py."""
 import calendar
 from datetime import date, datetime, timedelta
 
+from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
@@ -303,7 +304,9 @@ def wydarzenie_usun(request, pk):
 @staff_required
 def wydarzenie(request, pk):
     e = get_object_or_404(Event.objects.select_related('organizer').prefetch_related(
-        'assignments__team', 'assignments__animator', 'equipment__equipment', 'required_skills'), pk=pk)
+        'assignments__team__memberships__animator', 'assignments__animator', 'assignments__checkins',
+        'equipment__equipment', 'required_skills'), pk=pk)
+    obecnosc_widoczna = e.start - timezone.timedelta(hours=2) <= timezone.now()
     raport = getattr(e, 'report', None)
     return render(request, 'Wydarzenie', {
         'w': {**wydarzenie_wiersz(e), 'miejsce': ', '.join(x for x in (e.venue_name, e.address, e.city) if x),
@@ -317,6 +320,9 @@ def wydarzenie(request, pk):
             'status': a.status, 'status_nazwa': a.get_status_display(), 'wsparcie': a.is_support,
             'odpowiedz_do': timezone.localtime(a.respond_by).isoformat(), 'przypomnienia': a.reminders_sent,
             'stawka': str(a.fee) if a.fee is not None else '',
+            'obecnosc': [{'kto': str(u), 'meldunek': timezone.localtime(at).isoformat() if at else None}
+                         for u, at in a.obecnosc()]
+                        if obecnosc_widoczna and a.status == AssignmentStatus.ACCEPTED else None,
         } for a in e.assignments.all() if a.status != AssignmentStatus.CANCELLED],
         'do_wyboru': {
             'zespoly': [{'id': t.pk, 'nazwa': t.name} for t in Team.objects.filter(is_active=True)],
@@ -423,22 +429,35 @@ def wydarzenie_wiadomosc(request, pk):
 
 # ── Kalendarz, tablica przydziałów ─────────────────────────────────────────────────────────────────────
 
+def _wydarzenia_kalendarza(od, do, zespol):
+    qs = Event.objects.filter(start__date__gte=od, start__date__lte=do).exclude(
+        status=EventStatus.CANCELLED).select_related('organizer').prefetch_related('assignments__team', 'assignments__animator')
+    return (qs.filter(assignments__team__slug=zespol).distinct() if zespol else qs).order_by('start')
+
+
+def _zespoly_filtru():
+    return [{'slug': t.slug, 'nazwa': t.name, 'kolor': t.color} for t in Team.objects.filter(is_active=True)]
+
+
+LATA_KALENDARZA = range(2000, 2101)  # poza zakresem = dziś (rok 9999 + 7 dni = OverflowError → 500)
+
+
 @staff_required
 def kalendarz(request):
+    zespol = request.GET.get('zespol', '')
+    if request.GET.get('widok') == 'tydzien':
+        return _kalendarz_tydzien(request, zespol)
     dzis = timezone.localdate()
     try:
         rok, mies = int(request.GET.get('rok', dzis.year)), int(request.GET.get('miesiac', dzis.month))
         date(rok, mies, 1)
+        if rok not in LATA_KALENDARZA:
+            raise ValueError
     except ValueError:
         rok, mies = dzis.year, dzis.month
-    zespol = request.GET.get('zespol', '')
     tygodnie = calendar.Calendar(firstweekday=0).monthdatescalendar(rok, mies)
-    qs = Event.objects.filter(start__date__gte=tygodnie[0][0], start__date__lte=tygodnie[-1][-1]).exclude(
-        status=EventStatus.CANCELLED).select_related('organizer').prefetch_related('assignments__team', 'assignments__animator')
-    if zespol:
-        qs = qs.filter(assignments__team__slug=zespol).distinct()
     dni = {}
-    for e in qs.order_by('start'):
+    for e in _wydarzenia_kalendarza(tygodnie[0][0], tygodnie[-1][-1], zespol):
         dni.setdefault(timezone.localtime(e.start).date(), []).append(wydarzenie_wiersz(e))
     poprz = date(rok, mies, 1) - timedelta(days=1)
     nast = (date(rok, mies, 28) + timedelta(days=7)).replace(day=1)
@@ -447,7 +466,33 @@ def kalendarz(request):
         'tygodnie': [[{'data': d.isoformat(), 'w_miesiacu': d.month == mies, 'dzis': d == dzis,
                        'wydarzenia': dni.get(d, [])} for d in t] for t in tygodnie],
         'poprzedni': {'rok': poprz.year, 'miesiac': poprz.month}, 'nastepny': {'rok': nast.year, 'miesiac': nast.month},
-        'zespoly': [{'slug': t.slug, 'nazwa': t.name, 'kolor': t.color} for t in Team.objects.filter(is_active=True)],
+        'zespoly': _zespoly_filtru(),
+    })
+
+
+def _kalendarz_tydzien(request, zespol):
+    dzis = timezone.localdate()
+    try:
+        od = date.fromisoformat(request.GET.get('od', ''))
+        if od.year not in LATA_KALENDARZA:
+            raise ValueError
+    except ValueError:
+        od = dzis
+    od -= timedelta(days=od.weekday())
+    dni = [od + timedelta(days=i) for i in range(7)]
+    wg_dnia = {d: [] for d in dni}
+    for e in _wydarzenia_kalendarza(dni[0], dni[-1], zespol):
+        start, koniec = timezone.localtime(e.start), timezone.localtime(e.end)
+        wg_dnia[start.date()].append((start, koniec, wydarzenie_wiersz(e)))
+    h0, h1 = settings.DAY_START_HOUR, settings.DAY_END_HOUR
+    teraz = timezone.localtime()
+    return render(request, 'KalendarzTydzien', {
+        'od': od.isoformat(), 'zespol': zespol, 'godziny': [h0, h1],
+        'dni': [{'data': d.isoformat(), 'dzis': d == dzis, 'wydarzenia': queries.tydzien_bloki(wg_dnia[d], h0, h1)} for d in dni],
+        'teraz': round((teraz.hour + teraz.minute / 60 - h0) / (h1 - h0) * 100, 2)
+                 if od <= dzis <= dni[-1] and h0 <= teraz.hour < h1 else None,
+        'poprzedni': (od - timedelta(days=7)).isoformat(), 'nastepny': (od + timedelta(days=7)).isoformat(),
+        'zespoly': _zespoly_filtru(),
     })
 
 

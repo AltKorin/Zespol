@@ -148,3 +148,35 @@ def timeline_lanes(day):
 
     return {'lanes': lanes, 'unstaffed_blocks': unstaffed_blocks, 'now_pct': now_pct,
             'day_start': day_start, 'day_end': day_end}
+
+
+def tydzien_bloki(wydarzenia, day_start, day_end, min_wysokosc=3.0):
+    """Bloki jednego dnia do widoku tygodnia: top/height w % osi godzin day_start..day_end, tor dla nakładających się.
+    wydarzenia: [(start, koniec, dane)] z godzinami LOKALNYMI (timezone.localtime). Zwraca [{**dane, top, height, tor, torow}].
+
+    Prawa (apps/ops/tests_tydzien_laws.py):
+    - 0 <= top, height >= min_wysokosc, top + height <= 100 — blok nigdy nie wychodzi poza oś;
+    - 0 <= tor < torow;
+    - dwa wydarzenia, które nakładają się w czasie, nigdy nie dostają tego samego toru.
+    ponytail: torow = najwięcej torów w dniu (nie w grupie nakładających się) — węższe bloki przy kilku osobnych
+    zbitkach; liczenie per grupa, gdy dni z wieloma zbitkami staną się nieczytelne.
+    """
+    span = day_end - day_start
+
+    def pct(dt, poczatek):
+        godz = 24.0 if dt.date() > poczatek.date() else dt.hour + dt.minute / 60  # po północy = koniec osi
+        return max(0.0, min(100.0, (godz - day_start) / span * 100))
+
+    tory, bloki = [], []  # tory[i] = koniec ostatniego wydarzenia na torze i
+    for start, koniec, dane in sorted(wydarzenia, key=lambda w: (w[0], w[1])):
+        tor = next((i for i, k in enumerate(tory) if k <= start), len(tory))
+        if tor == len(tory):
+            tory.append(koniec)
+        tory[tor] = max(tory[tor], koniec)
+        top = min(pct(start, start), 100 - min_wysokosc)
+        height = max(min(pct(koniec, start), 100) - top, min_wysokosc)
+        bloki.append({**dane, 'top': round(top, 2), 'height': round(min(height, 100 - top), 2), 'tor': tor})
+    for b in bloki:
+        b['torow'] = len(tory)
+    return bloki
+

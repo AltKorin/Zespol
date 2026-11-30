@@ -27,6 +27,9 @@ class SmokeTestCase(TestCase):
             '/tablica/', '/tablica/?dzien=zle', '/osoby/', '/osoby/nowy/', '/zespoly/', '/zespoly/nowy/',
             '/organizatorzy/', '/organizatorzy/?q=hotel', '/umiejetnosci/', '/sprzet/',
             '/rozliczenia/faktury/', '/rozliczenia/wyplaty/', '/zapytania/', '/zapytania/?widok=zamkniete',
+            '/kalendarz/?rok=9999&miesiac=12', '/kalendarz/?rok=x', '/kalendarz/?widok=tydzien',
+            '/kalendarz/?widok=tydzien&od=2026-11-30', '/kalendarz/?widok=tydzien&od=zle', '/kalendarz/?widok=tydzien&od=2026-02-30',
+            '/kalendarz/?widok=tydzien&od=9999-12-31', '/kalendarz/?widok=tydzien&od=0001-01-01', '/kalendarz/?widok=tydzien&od=',
         ]:
             with self.subTest(path=path):
                 response = client.get(path)

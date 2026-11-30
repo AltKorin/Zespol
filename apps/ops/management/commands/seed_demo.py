@@ -219,8 +219,9 @@ class Command(BaseCommand):
             if status == AssignmentStatus.ACCEPTED:
                 assignment.responded_at = proposed_at + timedelta(hours=2)
                 assignment.save(update_fields=['responded_at'])
-                if event.end < now:
-                    assignment.checkins.create(at=event.start)
+                if event.end < now:  # meldunek każdej osoby z zespołu
+                    for m in team.memberships.filter(left_at__isnull=True):
+                        assignment.checkins.create(animator=m.animator)
             event_services.recompute_status(event)
 
     def _make_reports_and_invoices(self, events):
