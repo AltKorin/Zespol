@@ -90,8 +90,8 @@
 - Pierwsza wersja menu (tylko Umiejętności/Sprzęt pod „Ustawienia”) dalej łamała nagłówek przy 1440; potem
   „Wyloguj” spadał do drugiej linii o ~5 px — dopiero Zespoły + Wyloguj pod „Więcej” dały zapas.
 - `seed_demo` bez `--flush` na zasianej bazie: duplikat klucza zapytania `demo-1` (HANDOFF poprawiony).
-- Wdrożenie: SSH na `zespol-prod` (backup + deploy) zablokowany przez klasyfikator w tej sesji — czeka na Konrada.
+- SSH na `zespol-prod` z sesji agenta zablokowany przez klasyfikator — Konrad wdrożył jedną komendą `! ssh …`
+  (backup + pull + deploy prod + demo); potem obchód demo z zewnątrz (Playwright) i zamknięcie zadań.
 ### Następne kroki
-- Wdrożenie na prod+demo (backup przed migracją `events.0005`) i sprawdzenie na żywo; potem #886/#887/#891/#892 → zrobione.
 - Nowa luka #895: serwer nie sprawdza okna czasowego meldunku.
 

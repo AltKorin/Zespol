@@ -25,8 +25,8 @@ OpenProject: https://projekty.sudomie.pl/projects/zespol/work_packages · docelo
   (hasło przeniesione z .env Konta skryptem `deploy/poczta-z-konta.sh`, poza repo). Otwarte: rezerwacja DHCP 192.168.1.83. W ~/Claude/Konto nadal leżą cudze niezatwierdzone zmiany sitemap (wdrożone 23.11) — nie ruszane.
 - Demo dla Magdy (animatorzy.sudomie.pl) nietknięte.
 - **2026-11-30 (popołudnie):** #886 kalendarz tygodniowy, #887 meldunek per osoba (migracja `events.0005`), #891 menu
-  w jednej linii, #892 nazwy źródeł zapytań — w `main` (CI zielone), **wdrożenie na prod+demo czeka** (SSH na
-  `zespol-prod` zablokowany przez klasyfikator w sesji agenta; komendy w sekcji „Aktualizacja”, przed nią `deploy/backup.sh`).
+  w jednej linii, #892 nazwy źródeł zapytań — — **wdrożone na prod+demo** (798904a, kopia `deploy/backups/zespol-2026-11-30.sql.gz`
+  przed migracją). SSH na `zespol-prod` z sesji agenta blokuje klasyfikator — wdrożenie robi Konrad przez `! ssh …`.
 
 ## Co jest
 - Koordynator (React): Pulpit, Zapytania, Wydarzenia (+karta: obsada ze stawką, kto na miejscu, sprzęt, wiadomości,
