@@ -107,4 +107,6 @@
 - CI: Hypothesis znalazł w `tydzien_bloki` (#886) top + height = 100,01 % (osobne `round()`); lokalnie losowanie
   trafiło dobrze. Poprawka: height ≤ round(100 − top); przypadek z CI dopisany jako `@example`.
 ### Następne kroki
-- Wdrożenie (bez migracji): `! ssh zespol-prod 'cd /opt/zespol && git pull && deploy/deploy.sh && deploy/deploy.sh demo'`.
+- Wdrożone przez Konrada (f609ee2); na demo ręczny POST meldunku przed oknem = 302 + komunikat, nic nie zapisane.
+- Pułapka obchodu z zewnątrz: POST przez HTTPS bez `Origin`/`Referer` dostaje 403 CSRF — test „nic się nie
+  zapisało” przechodził wtedy fałszywie; zawsze sprawdzać status odpowiedzi, nie tylko brak skutku.

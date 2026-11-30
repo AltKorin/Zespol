@@ -66,6 +66,8 @@ VITE_DEV=0 .venv/bin/python manage.py runserver 127.0.0.1:8031   # koordynator /
 - Healthcheck: `localhost` dodawany do `ALLOWED_HOSTS` w settings, `/zdrowie/` zwolnione z `SECURE_SSL_REDIRECT`.
 - Panel serwisowy Django pod `/serwis/` (nie `/admin/`) — narzędzie dla nas, nie dla klienta.
 - `pkill -f "runserver …"` zabija też własną powłokę (ten sam napis w poleceniu) — serwer z `--noreload` i plikiem PID.
+- Ręczny POST z Playwrighta na https: potrzebne `X-XSRF-TOKEN` + `Origin`/`Referer` (inaczej 403 CSRF, który wygląda
+  jak „akcja odrzucona”). Sprawdzaj status odpowiedzi.
 - Playwright NIE jest w `.venv` projektu — do obchodu osobny venv (`pip install playwright`; przeglądarki są w
   `~/.cache/ms-playwright`, headless shell v1255 pasuje do bieżącej wersji).
 - Nagłówek koordynatora mieści się w jednej linii z zapasem ~100 px przy 1280 — nowa pozycja menu = pod „Więcej”
