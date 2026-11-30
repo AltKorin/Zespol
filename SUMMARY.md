@@ -71,3 +71,27 @@
 ### Następne kroki
 - Kalendarz#9 do scalenia przez Konrada, potem wdrożenie kalendarz.sudomie.pl z `git archive` (nie samiswoi).
 - Kolejny agent: brief `prompty/polecenia/zespol-kolejka-bez-decyzji.md`.
+
+## Sesja 2026-11-30 (kolejka bez decyzji: #886, #887, #891, #892)
+### Zrobiono
+- #892: `data/zrodla.json` + `zrodlo_nazwa()` — „animacje.sudomie.pl” zamiast `zapytanie-animacje`.
+- #887: `CheckIn.animator` (migracja addytywna, bez backfillu), jeden meldunek na (przydział, osobę) przez
+  `UniqueConstraint` + `get_or_create`; Mój zespół „na miejscu 2 z 3” per osoba; karta wydarzenia: kto na miejscu.
+- #886: `/kalendarz/?widok=tydzien&od=` — 7 kolumn × oś godzin, tory dla nakładających się (`queries.tydzien_bloki`
+  z prawami w Hypothesis), przełącznik Miesiąc/Tydzień, na telefonie lista dni.
+- #891: menu w natywnym `popover` — od xl główne w linii + „Więcej” (Zespoły, Umiejętności, Sprzęt, Wyloguj),
+  poniżej xl „Menu”. Nagłówek 59 px przy 1440/1280/390 (było 133 px = 3 linie).
+- Testy 76 → 86, CI zielone; commity 185458c, c29cef0, 1900bf5.
+### Zadziałało
+- Idempotencja meldunku w bazie (`UniqueConstraint`, w Postgresie NULL-e są różne, więc stare rekordy nie kolidują).
+- Prawa bloków tygodnia (na osi, tory bez kolizji) jako `SimpleTestCase` + Hypothesis — bez bazy, szybkie.
+- Bez obsługi popover lista menu po prostu stoi w linii (`@supports selector(:popover-open)`), bez polyfilla.
+### Nie zadziałało
+- Pierwsza wersja menu (tylko Umiejętności/Sprzęt pod „Ustawienia”) dalej łamała nagłówek przy 1440; potem
+  „Wyloguj” spadał do drugiej linii o ~5 px — dopiero Zespoły + Wyloguj pod „Więcej” dały zapas.
+- `seed_demo` bez `--flush` na zasianej bazie: duplikat klucza zapytania `demo-1` (HANDOFF poprawiony).
+- Wdrożenie: SSH na `zespol-prod` (backup + deploy) zablokowany przez klasyfikator w tej sesji — czeka na Konrada.
+### Następne kroki
+- Wdrożenie na prod+demo (backup przed migracją `events.0005`) i sprawdzenie na żywo; potem #886/#887/#891/#892 → zrobione.
+- Nowa luka #895: serwer nie sprawdza okna czasowego meldunku.
+

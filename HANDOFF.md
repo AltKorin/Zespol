@@ -24,12 +24,18 @@ OpenProject: https://projekty.sudomie.pl/projects/zespol/work_packages · docelo
 - Poczta działa: `mail.sudomie.pl:465` SSL, nadawca `Animatorzy <no-reply@sudomie.pl>`, Reply-To kontakt@sudomie.pl
   (hasło przeniesione z .env Konta skryptem `deploy/poczta-z-konta.sh`, poza repo). Otwarte: rezerwacja DHCP 192.168.1.83. W ~/Claude/Konto nadal leżą cudze niezatwierdzone zmiany sitemap (wdrożone 23.11) — nie ruszane.
 - Demo dla Magdy (animatorzy.sudomie.pl) nietknięte.
+- **2026-11-30 (popołudnie):** #886 kalendarz tygodniowy, #887 meldunek per osoba (migracja `events.0005`), #891 menu
+  w jednej linii, #892 nazwy źródeł zapytań — w `main` (CI zielone), **wdrożenie na prod+demo czeka** (SSH na
+  `zespol-prod` zablokowany przez klasyfikator w sesji agenta; komendy w sekcji „Aktualizacja”, przed nią `deploy/backup.sh`).
 
 ## Co jest
-- Koordynator (React): Pulpit, Zapytania, Wydarzenia (+karta: obsada ze stawką, sprzęt, wiadomości, raport),
-  Kalendarz, Tablica (statusy + oś dnia), Animatorzy (konta i role), Zespoły, Organizatorzy, Faktury, Wypłaty,
-  Umiejętności, Sprzęt. Jedna `Lista` + jeden `Formularz` (pola z formularzy Django) dla prostych rzeczy.
-- Telefon wykonawcy: /moje/ (Biorę / Nie mogę, meldunek, raport, wiadomości, zespół, dostępność).
+- Koordynator (React): Pulpit, Zapytania, Wydarzenia (+karta: obsada ze stawką, kto na miejscu, sprzęt, wiadomości,
+  raport), Kalendarz (miesiąc / tydzień `?widok=tydzien&od=`), Tablica (statusy + oś dnia), Animatorzy (konta i role), Zespoły, Organizatorzy, Faktury, Wypłaty,
+  Umiejętności, Sprzęt (te trzy + Wyloguj pod „Więcej” od xl; poniżej xl wszystko pod „Menu”). Jedna `Lista` + jeden `Formularz` (pola z formularzy Django) dla prostych rzeczy.
+- Telefon wykonawcy: /moje/ (Biorę / Nie mogę, meldunek per osoba, raport, wiadomości, zespół z obecnością, dostępność).
+- Meldunek: `CheckIn.animator` + `UniqueConstraint(assignment, animator)`; `Assignment.obecnosc()` = [(osoba, czas|None)].
+  Stare meldunki z `animator=None`: przy przydziale osobistym liczą się dla tej osoby, przy zespołowym nie wiadomo kto.
+- Słownik źródeł zapytań `data/zrodla.json` (nieznane źródło pokazuje się jak jest).
 - Zapytania: `POST /api/zapytania/` (token `ZAPYTANIA_TOKEN`, idempotentne po kluczu) ← chat_proxy sudomie.pl.
 - Konto sudomie (core_sso, flaga `OIDC_ISSUER`), role z Konta wlasciciel/koordynator/wykonawca.
 - Słownik branży `data/branze.json` (animatorzy / kelnerzy / sprzatanie), `BRANZA` w env.
@@ -40,10 +46,10 @@ OpenProject: https://projekty.sudomie.pl/projects/zespol/work_packages · docelo
 ## Lokalnie
 ```sh
 docker compose up -d postgres            # 127.0.0.1:5434 (5432 Kelnerska, 5433 demo animatorów)
-.venv/bin/python manage.py migrate && .venv/bin/python manage.py seed_demo
+.venv/bin/python manage.py migrate && .venv/bin/python manage.py seed_demo --flush   # bez --flush drugi raz: duplikat klucza zapytania
 (cd frontend && npm ci && npm run build)
 VITE_DEV=0 .venv/bin/python manage.py runserver 127.0.0.1:8031   # koordynator / koordynator12345
-.venv/bin/python manage.py test          # 76/76
+.venv/bin/python manage.py test          # 86/86
 ```
 
 ## Gotcha
@@ -60,3 +66,10 @@ VITE_DEV=0 .venv/bin/python manage.py runserver 127.0.0.1:8031   # koordynator /
 - Healthcheck: `localhost` dodawany do `ALLOWED_HOSTS` w settings, `/zdrowie/` zwolnione z `SECURE_SSL_REDIRECT`.
 - Panel serwisowy Django pod `/serwis/` (nie `/admin/`) — narzędzie dla nas, nie dla klienta.
 - `pkill -f "runserver …"` zabija też własną powłokę (ten sam napis w poleceniu) — serwer z `--noreload` i plikiem PID.
+- Playwright NIE jest w `.venv` projektu — do obchodu osobny venv (`pip install playwright`; przeglądarki są w
+  `~/.cache/ms-playwright`, headless shell v1255 pasuje do bieżącej wersji).
+- Nagłówek koordynatora mieści się w jednej linii z zapasem ~100 px przy 1280 — nowa pozycja menu = pod „Więcej”
+  albo sprawdzić szerokość (font systemowy na Macu/iPhonie jest szerszy niż w Chromium na Linuksie).
+- Menu w `popover`: link do bieżącej strony nie przemontowuje Layoutu → `zamknijPopover` na kliknięciu.
+- Kalendarz: rok spoza 2000–2100 = bieżący (rok 9999 + 7 dni → OverflowError → 500, łapane w obu widokach).
+- `melduje()` nie sprawdza okna czasowego po stronie serwera — #895.
