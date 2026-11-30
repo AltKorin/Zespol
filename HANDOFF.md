@@ -16,9 +16,13 @@ OpenProject: https://projekty.sudomie.pl/projects/zespol/work_packages · docelo
 - Zapytania ze strony działają produkcyjnie (test e2e 2026-11-30: formularz → chat_proxy → panel; testowe zapytanie
   usunięte). chat_proxy na GoDaddy ma `ZESPOL_API_URL` + `ZESPOL_API_TOKEN` (= `ZAPYTANIA_TOKEN` z `/opt/zespol/.env`).
 - Aktualizacja: `ssh zespol-prod 'cd /opt/zespol && git pull && deploy/deploy.sh && deploy/deploy.sh demo'`.
-- Otwarte: Konto sudomie (commit `5f62835` w ~/Claude/Konto lokalnie — push/konto-prod zablokowane przez klasyfikator;
-  w Koncie cudze niezatwierdzone zmiany sitemap), maile z no-reply (hasło skrzynki do `.env` przez `read -rs` — dziś
-  `EMAIL_HOST` puste, przypomnienia o fakturach lądują w logu), sudomie.pl buduje stronę produktu przy publikacji 7:00.
+- **Konto sudomie podpięte (2026-11-30):** produkt `zespol` w Koncie (PR AltKorin/Konto#1 scalony przez Konrada,
+  na konto-prod wgrany sam produkty.json + wczytaj_produkty), klient OIDC `zespol`, w `/opt/zespol/.env`: `OIDC_*` +
+  `ZESPOL_FIRMA=9e298e92-ea82-43b0-9a0e-0825cfb98061` (Komorowski & Windorpski Sp z o.o., Konrad właściciel,
+  dostęp zespol:wlasciciel). Demo bez OIDC. Konto wiąże po (issuer, sub) — logowanie przez Konto tworzy NOWE konto
+  w Zespole (lokalne `konrad` zostaje jako awaryjne). Ludzi dodaje się w Koncie: Firma → Zespół → rola w „Zespół”.
+- Otwarte: maile z no-reply (hasło skrzynki do `.env` przez `read -rs` — dziś `EMAIL_HOST` puste), rezerwacja DHCP
+  dla 192.168.1.83. W ~/Claude/Konto nadal leżą cudze niezatwierdzone zmiany sitemap (wdrożone 23.11) — nie ruszane.
 - Demo dla Magdy (animatorzy.sudomie.pl) nietknięte.
 
 ## Co jest
