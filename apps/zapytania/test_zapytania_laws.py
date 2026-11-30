@@ -13,7 +13,7 @@ from apps.events.models import Event
 from apps.organizers.models import Organizer
 
 from .models import StatusZapytania, Zapytanie
-from .services import BledneZapytanie, przyjmij, zamien_na_organizatora
+from .services import BledneZapytanie, przyjmij, zamien_na_organizatora, zrodlo_nazwa
 
 tekst = st.text(alphabet=st.characters(blacklist_categories=['Cs', 'Cc']), max_size=60)
 poprawne = st.fixed_dictionaries({
@@ -126,3 +126,17 @@ class PrzeplywZapytania(TestCase):
         self.client.force_login(User.objects.create_user('a', password='x', role=Role.ANIMATOR))
         self.assertEqual(self.client.get('/zapytania/').status_code, 403)
         self.assertEqual(self.client.post(f'/zapytania/{self.z.pk}/odrzuc/').status_code, 403)
+
+
+class NazwaZrodla(TestCase):
+    def test_znane_i_nieznane(self):
+        self.assertEqual(zrodlo_nazwa('zapytanie-animacje'), 'animacje.sudomie.pl')
+        self.assertEqual(zrodlo_nazwa('telefon / mail'), 'telefon / mail')
+        self.assertEqual(zrodlo_nazwa('cos-nowego'), 'cos-nowego')
+        self.assertEqual(zrodlo_nazwa(''), '')
+
+    def test_lista_pokazuje_nazwe(self):
+        self.client.force_login(User.objects.create_user('szef', password='x', role=Role.OWNER))
+        przyjmij({'klucz': 'k2', 'zrodlo': 'zapytanie-animacje', 'imie': 'Ola', 'email': 'ola@x.pl'})
+        z = self.client.get('/zapytania/', HTTP_X_INERTIA='true').json()['props']['zapytania'][0]
+        self.assertEqual(z['zrodlo'], 'animacje.sudomie.pl')

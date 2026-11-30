@@ -7,7 +7,7 @@ from inertia import render
 from apps.ops.decorators import staff_required
 
 from .models import StatusZapytania, Zapytanie
-from .services import zamien_na_organizatora
+from .services import zamien_na_organizatora, zrodlo_nazwa
 
 
 @staff_required
@@ -17,7 +17,7 @@ def lista(request):
     qs = qs.filter(status__in=[StatusZapytania.NOWE, StatusZapytania.W_TOKU]) if widok == 'otwarte' else qs.exclude(
         status__in=[StatusZapytania.NOWE, StatusZapytania.W_TOKU])
     return render(request, 'Zapytania', {'widok': widok, 'zapytania': [{
-        'id': z.pk, 'kiedy': timezone.localtime(z.utworzono).isoformat(), 'zrodlo': z.zrodlo, 'imie': z.imie, 'email': z.email,
+        'id': z.pk, 'kiedy': timezone.localtime(z.utworzono).isoformat(), 'zrodlo': zrodlo_nazwa(z.zrodlo), 'imie': z.imie, 'email': z.email,
         'telefon': z.telefon, 'obiekt': z.obiekt, 'miejscowosc': z.miejscowosc, 'termin': z.termin.isoformat() if z.termin else None,
         'uczestnicy': z.uczestnicy, 'atrakcje': z.atrakcje, 'wiadomosc': z.wiadomosc, 'status': z.status,
         'status_nazwa': z.get_status_display(), 'wydarzenie_id': z.wydarzenie_id,

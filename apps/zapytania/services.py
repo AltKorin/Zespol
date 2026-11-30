@@ -6,13 +6,27 @@ Prawa:
 - przyjmij() nigdy nie zapisuje niepoprawnych danych (pusty klucz/imię, zły e-mail, termin w przeszłości) — rzuca BledneZapytanie.
 - zamien_na_organizatora(z) nie tworzy duplikatu: ten sam e-mail (bez względu na wielkość liter) = ten sam organizator.
 """
+import json
+from functools import lru_cache
+
 from django import forms
+from django.conf import settings
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from apps.organizers.models import Organizer, OrganizerType
 
 from .models import StatusZapytania, Zapytanie
+
+
+@lru_cache
+def _zrodla():
+    return json.loads((settings.BASE_DIR / 'data' / 'zrodla.json').read_text('utf-8'))
+
+
+def zrodlo_nazwa(zrodlo):
+    """Nazwa źródła ze słownika data/zrodla.json; nieznane źródło pokazuje się jak jest."""
+    return _zrodla().get(zrodlo, zrodlo)
 
 
 class BledneZapytanie(ValueError):
